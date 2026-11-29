@@ -1,7 +1,7 @@
 {
   "schema": "RAFCODE_BROWSER_STATE_V1",
   "base_commit": "116e46995a1ef229980ebeb506a50d184f419b63",
-  "state": "CANDIDATE_SOURCE",
+  "state": "IMPLEMENTED_TESTED_LOCAL_SCOPED",
   "claim_allowed": false,
   "coverage": "CONTROL_AND_ISOLATED_POLICY_ONLY",
   "integration": "NOT_RUN",
@@ -11,6 +11,17 @@
   "license_new_files": "TOKEN_VAZIO",
   "provider_merge_gate": "BLOCKED_UNPROTECTED_MAIN",
   "entry": "rafcode/control/START_HERE.md",
-  "next": "Run isolated policy and manifest verification; resolve rights; locate Gecko enforcement hook with subsystem owner; differential tests before integration.",
-  "rollback": "Keep review branch unmerged; corrective successor commit; do not delete history."
+  "next": "Resolve Gecko enforcement hook and license; keep static/protected candidate disabled until integrated tests; obtain device baseline and provider gate.",
+  "rollback": "Keep review branch unmerged; corrective successor commit; do not delete history.",
+  "evidence_commit": "3514d251ff49896aa36eb07dd429bb58f957c1b4",
+  "receipt": "rafcode/control/RECEIPT_G1.json",
+  "pointer": "rafcode/control/POINTER.json",
+  "work_index": "rafcode/control/WORK_INDEX.json",
+  "local_policy_checks": 3078,
+  "local_verifier_fixture_checks": 8,
+  "objects": [
+    "ARMv7 EABI5",
+    "AArch64",
+    "x86-64"
+  ]
 }

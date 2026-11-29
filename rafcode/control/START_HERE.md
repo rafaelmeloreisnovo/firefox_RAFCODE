@@ -1,5 +1,5 @@
 # START HERE - RAFCODE browser
-Human and agent entry: root AGENTS.md -> rafcode/control/AGENTS.md -> CURRENT_STATE.json -> ROUTES.json -> ROADMAP.md -> applicable producer.
+Human and agent entry: root AGENTS.md -> rafcode/control/AGENTS.md -> POINTER.json -> CURRENT_STATE.json -> ROUTES.json -> WORK_INDEX.json -> ROADMAP.md -> applicable producer.
 At a trusted pinned revision run: python3 rafcode/control/verify.py
 For the isolated policy core: sh authorial/rafshield_l0/verify.sh
 The verifier covers the exact listed instruction bytes, not every file in Mozilla. Git commit identity binds the manifest; SHA-256 is integrity, not authorship or signature.

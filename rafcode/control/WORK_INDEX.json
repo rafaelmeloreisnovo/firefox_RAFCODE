@@ -1,0 +1,72 @@
+{
+  "schema": "RAFCODE_WORK_INDEX_V1",
+  "dispatch": "Explicit human or agent invocation; no scheduler or claim of concurrent execution.",
+  "packets": [
+    {
+      "id": "P0",
+      "owner": "control",
+      "depends": [],
+      "write_set": [
+        "rafcode/control/*"
+      ],
+      "status": "SOURCE_WRITTEN_READBACK",
+      "acceptance": "manifest and graph verification; exact HEAD; no private data"
+    },
+    {
+      "id": "P1",
+      "owner": "policy",
+      "depends": [
+        "P0"
+      ],
+      "write_set": [
+        "authorial/rafshield_l0/*"
+      ],
+      "status": "TESTED_LOCAL_SCOPED",
+      "acceptance": "3078 host checks plus cross-ABI objects; no browser claim"
+    },
+    {
+      "id": "P2",
+      "owner": "Mozilla-subsystem",
+      "depends": [
+        "P0"
+      ],
+      "write_set": [],
+      "status": "READY_READ_ONLY",
+      "acceptance": "identify exact hook and upstream owner; preserve CSP/sandbox"
+    },
+    {
+      "id": "P3",
+      "owner": "Android-operator",
+      "depends": [
+        "P0"
+      ],
+      "write_set": [],
+      "status": "NOT_RUN",
+      "acceptance": "physical baseline on supported ABI, workload, raw log and APK hash"
+    },
+    {
+      "id": "P4",
+      "owner": "rights-holder",
+      "depends": [
+        "P0"
+      ],
+      "write_set": [],
+      "status": "BLOCKED_RIGHTS_DECISION",
+      "acceptance": "file-level license review and explicit grant"
+    },
+    {
+      "id": "P5",
+      "owner": "integration-reviewer",
+      "depends": [
+        "P1",
+        "P2",
+        "P3",
+        "P4"
+      ],
+      "write_set": [],
+      "status": "BLOCKED_DEPENDENCIES",
+      "acceptance": "serial integration, exact-head regression and authorization"
+    }
+  ],
+  "claim_allowed": false
+}

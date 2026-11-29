@@ -1,0 +1,44 @@
+{
+  "schema": "RAFCODE_SCOPED_RECEIPT_V1",
+  "id": "MU-RAFSHIELD-G1-20261129-S1",
+  "evidence_commit": "3514d251ff49896aa36eb07dd429bb58f957c1b4",
+  "environment": "host x86-64, Clang 17.0.0",
+  "command": "sh authorial/rafshield_l0/verify.sh (reconstructed byte-identical local files)",
+  "exit": 0,
+  "policy_checks": 3078,
+  "asan_ubsan": "PASS_SCOPED",
+  "cross_objects": {
+    "armv7": "ELF32 ARM EABI5",
+    "aarch64": "ELF64 AArch64",
+    "x86_64": "ELF64 x86-64",
+    "undefined_symbols": 0
+  },
+  "local_log_sha256": "a2d78b0a647a364dd3a5c3d9abf61220924b7a3d4304a120cfeccc53f57e2ace",
+  "log_custody": "local session; not stored in repository",
+  "source_hashes": {
+    "policy_c": "b8568f57260e052b02f75f3707f2d0d5d632d02be979ac986a45c6616a3c149a",
+    "policy_h": "1bf61d8d03733429e764052102a35628d763db407f5592024f7ec3373b699074",
+    "test_c": "03dc8dbe4d70446cbea669411edefb68980a84edb07cda417090e8a58c9b656d",
+    "verify_sh": "f1220c0ca35ee79f3d35bfa97d63f7b9b4215c449f6c203add3c5be3e32048ef"
+  },
+  "verifier_fixture": {
+    "source_sha256": "9b15ed1bb1928113e18aa81ffbc3ef4625d7bd4b44c64f5fb8faa4eee7e80e01",
+    "valid": 1,
+    "negative_rejected": 7,
+    "cases": [
+      "tamper",
+      "duplicate manifest",
+      "unindexed file",
+      "cycle",
+      "missing path",
+      "missing dependency",
+      "duplicate route"
+    ],
+    "scope": "synthetic fixture; not full repository checkout"
+  },
+  "gecko": "NOT_RUN",
+  "device": "NOT_RUN",
+  "ci": "NOT_RUN",
+  "performance": "NOT_MEASURED",
+  "claim_allowed": false
+}

@@ -13,7 +13,10 @@
         "rafcode/control/ROADMAP.md",
         "rafcode/control/PARALLEL.md",
         "rafcode/control/ROUTES.json",
-        "rafcode/control/verify.py"
+        "rafcode/control/verify.py",
+        "rafcode/control/POINTER.json",
+        "rafcode/control/WORK_INDEX.json",
+        "rafcode/control/RECEIPT_G1.json"
       ],
       "depends": []
     },

@@ -1,0 +1,13 @@
+{
+  "schema": "RAFCODE_BROWSER_POINTER_V1",
+  "entry": "rafcode/control/START_HERE.md",
+  "state": "rafcode/control/CURRENT_STATE.json",
+  "index": "rafcode/control/ROUTES.json",
+  "work": "rafcode/control/WORK_INDEX.json",
+  "manifest": "rafcode/control/MANIFEST.sha256",
+  "receipt": "rafcode/control/RECEIPT_G1.json",
+  "predecessor_commit": "3514d251ff49896aa36eb07dd429bb58f957c1b4",
+  "resolve": "Read at one trusted pinned Git commit. Verify manifest before mutation. Never resolve each file at a different moving HEAD.",
+  "scope": "review branch; no main promotion",
+  "claim_allowed": false
+}
