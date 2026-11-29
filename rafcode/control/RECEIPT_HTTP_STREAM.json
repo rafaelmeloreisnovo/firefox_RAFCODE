@@ -1,0 +1,98 @@
+{
+  "schema": "RAFCODE_SCOPED_RECEIPT_V1",
+  "id": "MU-HTTP-STREAM-20261129-S1",
+  "predecessor": "f1e2507a02e05f9468d9e1bd01989e4543710194",
+  "prior_ci": {
+    "head": "f1e2507a02e05f9468d9e1bd01989e4543710194",
+    "run": 46260863253,
+    "job": 141339983456,
+    "result": "success",
+    "scope": "standalone C/Java fixture and source integrity"
+  },
+  "source_paths": [
+    {
+      "path": "mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt",
+      "sha256": "c3f71626fb16c68948a592ca873abb23d6385dbe8726b5d8467b9a63e77111ca"
+    },
+    {
+      "path": "mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt",
+      "sha256": "64176b5d395a3059063b67f4d17c928cd763c49205f746ec25581d54434f4c69"
+    },
+    {
+      "path": "mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/SettingsFragment.kt",
+      "sha256": "5e2549ac6bf1894c38ec2b37f7df93c22589a2e1ffa16964eddd812d05f7cf1e"
+    },
+    {
+      "path": "mobile/android/fenix/app/src/main/res/xml/preferences.xml",
+      "sha256": "234c153540e2b3b4b0c238a0365b013d289b7902468b3637c4586cf71a665c57"
+    },
+    {
+      "path": "mobile/android/fenix/app/src/main/res/values/preference_keys.xml",
+      "sha256": "93653ca98db8ac3c695404b3ce788f4020e7722406a956574c43c865d227dac3"
+    },
+    {
+      "path": "mobile/android/fenix/app/src/main/res/values/strings.xml",
+      "sha256": "fb03db406c07be28dc6f8f4aa482bd18568bae5a1d5eb8807f600268bce6bb1b"
+    },
+    {
+      "path": "mobile/android/fenix/app/src/test/java/org/mozilla/fenix/utils/SettingsTest.kt",
+      "sha256": "758248ea06f00ff72e761e8c87e7c07ecf05f75aa919e4aa5016627d761a590b"
+    },
+    {
+      "path": "mobile/android/fenix/app/src/test/java/org/mozilla/fenix/settings/SettingsFragmentTest.kt",
+      "sha256": "846ac37b8f7d7d0ed4ce3ea9bf31523fffdc9ce0cbceb449c3e1fedfb04f592d"
+    },
+    {
+      "path": ".github/workflows/raf-l0-freestanding.yml",
+      "sha256": "9252d44c1ecd714120f145ce3936d6128b77594364934f44247d14188b373657"
+    },
+    {
+      "path": "rafcode/l0_http/raf_http_scan.c",
+      "sha256": "eeb7ba41c6f49b93a148308792d4dbbd36ab239c845104297206d47b984dae18"
+    },
+    {
+      "path": "rafcode/l0_http/raf_http_scan.h",
+      "sha256": "c51bced200c8c48d03a598ea2d66be390862ba37f9f0b121516a869392e12dac"
+    },
+    {
+      "path": "rafcode/l0_http/stream_test.c",
+      "sha256": "a6f5883319f9e79f37703cf53fdfcb8b5aeafb1f6258dc0458aeabcbdfd8111c"
+    },
+    {
+      "path": "rafcode/l0_http/verify.sh",
+      "sha256": "4b65bbbde61d867dd6623fc361b6702c53cc889c14115544e160d1f5c9f27440"
+    },
+    {
+      "path": "rafcode/l0_http/raf_http_scan_host_test.c",
+      "sha256": "abe60ca52eb434b684d4abecd51729a05708ed61aae0fd28bbf27f01956e8caf"
+    },
+    {
+      "path": "rafcode/l0_http/README.md",
+      "sha256": "2c738a8d4f2e75f2aa46334b027b8edf3bfb5b33c052910271be9a0eb87a129c"
+    }
+  ],
+  "local": {
+    "command": "sh rafcode/l0_http/verify.sh (byte-identical local sources)",
+    "exit": 0,
+    "optimization": [
+      "-O0",
+      "-O2",
+      "-Oz"
+    ],
+    "legacy_checks_per_opt": 4361,
+    "differential_cases_per_opt": 1339848,
+    "boundary_checks_per_opt": 4,
+    "objects_text_bytes": {
+      "armv7": 620,
+      "aarch64": 540,
+      "x86_64": 586
+    },
+    "undefined_symbols": 0,
+    "log_sha256": "4fa6a33f7985fb164c1504b6b744e264aa60170a016f8af16025d81e55d707b7"
+  },
+  "ci": "AWAITING_PROVIDER_EXECUTION",
+  "integration": "NOT_WIRED",
+  "device": "NOT_RUN",
+  "performance": "NOT_MEASURED",
+  "claim_allowed": false
+}

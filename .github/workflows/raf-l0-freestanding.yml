@@ -89,22 +89,23 @@ jobs:
           sh authorial/raf_l0/verify.sh
           sh authorial/rafshield_l0/verify.sh
           sh authorial/rafshield_l0/verify_v2.sh
+          sh rafcode/l0_http/verify.sh
       - name: Verify manifest and route graph
         shell: bash
         run: python3 rafcode/control/verify.py
-      - name: Verify latest Fenix source receipt
+      - name: Verify latest source receipt
         shell: bash
         run: |
           python3 - <<'PY'
           import hashlib
           import json
           from pathlib import Path
-          receipt = json.loads(Path("rafcode/control/RECEIPT_MAIN_GATE.json").read_text())
+          receipt = json.loads(Path("rafcode/control/RECEIPT_HTTP_STREAM.json").read_text())
           for row in receipt["source_paths"]:
               path = Path(row["path"])
               if hashlib.sha256(path.read_bytes()).hexdigest() != row["sha256"]:
                   raise SystemExit("FAIL source receipt " + str(path))
-          print("PASS_SCOPED Fenix source receipt", len(receipt["source_paths"]))
+          print("PASS_SCOPED source receipt", len(receipt["source_paths"]))
           PY
       - name: Scoped receipt without browser claims
         if: always()

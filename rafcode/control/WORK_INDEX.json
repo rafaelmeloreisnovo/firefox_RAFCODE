@@ -66,6 +66,18 @@
       "write_set": [],
       "status": "BLOCKED_DEPENDENCIES",
       "acceptance": "serial integration, exact-head regression and authorization"
+    },
+    {
+      "id": "P6",
+      "owner": "HTTP-producer",
+      "depends": [
+        "P0"
+      ],
+      "write_set": [
+        "rafcode/l0_http/*"
+      ],
+      "status": "STREAM_TESTED_LOCAL_SCOPED_CI_PENDING",
+      "acceptance": "legacy unchanged, split differential and overflow tests, no full HTTP or browser claim"
     }
   ],
   "claim_allowed": false

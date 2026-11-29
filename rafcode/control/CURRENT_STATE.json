@@ -1,7 +1,7 @@
 {
   "schema": "RAFCODE_BROWSER_STATE_V1",
   "base_commit": "116e46995a1ef229980ebeb506a50d184f419b63",
-  "state": "FENIX_JS_SWITCH_HARDENED_CI_CONFIGURED",
+  "state": "HTTP_STREAM_TESTED_LOCAL_SCOPED",
   "claim_allowed": false,
   "coverage": "CONTROL_C_V1_V2_JAVA_FIXTURE_GECKO_API_SOURCE",
   "integration": "GLOBAL_JS_SETTING_WIRED_SOURCE_ONLY",
@@ -11,10 +11,10 @@
   "license_new_files": "TOKEN_VAZIO",
   "provider_merge_gate": "USER_AUTHORIZED_MAIN_SOURCE_CONSOLIDATION_ONLY",
   "entry": "rafcode/control/START_HERE.md",
-  "next": "Read exact-head CI receipt; execute real Fenix unit and Android tests; full Android build and benchmark; granular hook remains open.",
+  "next": "Read exact-head CI; validate actual Fenix unit and GeckoView tests, build Android APK, benchmark on device; HTTP candidate not a production parser.",
   "rollback": "Corrective successor or revert of merge relative to first parent; no force push or history deletion.",
   "evidence_commit": "3514d251ff49896aa36eb07dd429bb58f957c1b4",
-  "receipt": "rafcode/control/RECEIPT_MAIN_GATE.json",
+  "receipt": "rafcode/control/RECEIPT_HTTP_STREAM.json",
   "pointer": "rafcode/control/POINTER.json",
   "work_index": "rafcode/control/WORK_INDEX.json",
   "local_policy_checks": 3078,
@@ -41,5 +41,16 @@
     "persisted": true,
     "source_test": "WRITTEN_NOT_RUN",
     "receipt": "rafcode/control/RECEIPT_FENIX_JS_SWITCH.json"
+  },
+  "prior_ci": {
+    "head": "f1e2507a02e05f9468d9e1bd01989e4543710194",
+    "run": 46260863253,
+    "result": "PASS_SCOPED"
+  },
+  "http_stream": {
+    "legacy_preserved": true,
+    "differential_cases_per_opt": 1339848,
+    "optimizations": 3,
+    "integration": "NOT_WIRED"
   }
 }

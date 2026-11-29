@@ -16,3 +16,5 @@ Upstream source sync: upstream main 46b47ff24af5662c33b8651a14f683c6eb03b1f6; pr
 G2/G3 source delta: Fenix global JavaScript switch uses the upstream runtime setting, opt-in to preserve compatibility. Persistence unit test written, not run. Full app compilation, device behavior and granular C enforcement remain open.
 
 Main gate: push-scoped existing CI runs C V1/V2, Java fixture, manifest and exact Fenix source receipt; not an Android build. UI callback rejects non-Boolean values and requires its preference. Actual CI and Fenix tests still require receipts.
+
+HTTP successor: incremental framing candidate verified locally against unchanged contiguous API, CI gate expanded; do not substitute for Gecko HTTP parsing, TLS or protocol enforcement.

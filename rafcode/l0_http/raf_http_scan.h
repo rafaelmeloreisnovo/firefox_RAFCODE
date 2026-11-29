@@ -14,4 +14,12 @@ enum raf_http_scan_status {
 };
 int raf_http_scan_l0(const unsigned char *bytes, unsigned int length,
                      unsigned int header_limit, unsigned int *end_offset);
+/* Caller-owned, single-owner state; initialize before use. Do not deserialize untrusted state. */
+struct raf_http_stream {
+    unsigned int limit, scanned, phase;
+    int status;
+};
+int raf_http_stream_init(struct raf_http_stream *s, unsigned int limit);
+int raf_http_stream_feed(struct raf_http_stream *s, const unsigned char *bytes,
+                         unsigned int length, unsigned int *end_offset);
 #endif

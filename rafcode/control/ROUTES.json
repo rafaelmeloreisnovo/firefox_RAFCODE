@@ -21,7 +21,8 @@
         "rafcode/control/RECEIPT_UPSTREAM_SYNC.json",
         "rafcode/control/RECEIPT_FENIX_JS_SWITCH.json",
         "rafcode/control/RECEIPT_MAIN_GATE.json",
-        ".github/workflows/raf-l0-freestanding.yml"
+        ".github/workflows/raf-l0-freestanding.yml",
+        "rafcode/control/RECEIPT_HTTP_STREAM.json"
       ],
       "depends": []
     },
@@ -61,11 +62,17 @@
       "id": "http",
       "owner": "existing-producer",
       "paths": [
-        "rafcode/l0_http/README.md"
+        "rafcode/l0_http/README.md",
+        "rafcode/l0_http/raf_http_scan.c",
+        "rafcode/l0_http/raf_http_scan.h",
+        "rafcode/l0_http/stream_test.c",
+        "rafcode/l0_http/verify.sh",
+        "rafcode/l0_http/raf_http_scan_host_test.c"
       ],
       "depends": [
         "boot"
-      ]
+      ],
+      "status": "STREAM_TESTED_LOCAL_SCOPED_NOT_WIRED"
     },
     {
       "id": "gecko",
