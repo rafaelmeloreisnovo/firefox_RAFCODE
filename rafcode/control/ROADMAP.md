@@ -8,3 +8,5 @@ G5: fixed arenas, scalar/NEON/ASM and Rust no_std only after equivalence; no uns
 G6: co-GPT via normal web login and explicit user actions. Received code stays inert. Never bypass provider limits.
 G7: independent review, exact-head CI/device receipts and authorization before merge or release.
 Current scope G0/G1 candidate; not a running browser shield.
+
+V2 delta: G1 C successor and Java fixture validated locally; G2 session-level API/factory identified, granular enforcement and real GeckoView build remain open. See RECEIPT_G2_CANDIDATE.json and GECKO_BINDING.md. V1 retained.

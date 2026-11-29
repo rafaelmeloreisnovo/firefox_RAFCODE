@@ -1,20 +1,20 @@
 {
   "schema": "RAFCODE_BROWSER_STATE_V1",
   "base_commit": "116e46995a1ef229980ebeb506a50d184f419b63",
-  "state": "IMPLEMENTED_TESTED_LOCAL_SCOPED",
+  "state": "V2_IMPLEMENTED_TESTED_LOCAL_SCOPED",
   "claim_allowed": false,
-  "coverage": "CONTROL_AND_ISOLATED_POLICY_ONLY",
-  "integration": "NOT_RUN",
+  "coverage": "CONTROL_C_V1_V2_JAVA_FIXTURE_GECKO_API_SOURCE",
+  "integration": "CANDIDATE_ADAPTER_NOT_WIRED",
   "android_armv7": "NOT_RUN",
   "android_arm64": "NOT_RUN",
   "performance": "NOT_MEASURED",
   "license_new_files": "TOKEN_VAZIO",
   "provider_merge_gate": "BLOCKED_UNPROTECTED_MAIN",
   "entry": "rafcode/control/START_HERE.md",
-  "next": "Resolve Gecko enforcement hook and license; keep static/protected candidate disabled until integrated tests; obtain device baseline and provider gate.",
+  "next": "Resolve license and provider gate; locate granular Gecko hook using Searchfox; preserve session context/private fields and test real GeckoView build and device. Do not promote candidate.",
   "rollback": "Keep review branch unmerged; corrective successor commit; do not delete history.",
   "evidence_commit": "3514d251ff49896aa36eb07dd429bb58f957c1b4",
-  "receipt": "rafcode/control/RECEIPT_G1.json",
+  "receipt": "rafcode/control/RECEIPT_G2_CANDIDATE.json",
   "pointer": "rafcode/control/POINTER.json",
   "work_index": "rafcode/control/WORK_INDEX.json",
   "local_policy_checks": 3078,
@@ -23,5 +23,9 @@
     "ARMv7 EABI5",
     "AArch64",
     "x86-64"
-  ]
+  ],
+  "gecko_api": "OBSERVED_SESSION_SETTINGS_AND_FACTORY",
+  "local_policy_v2_checks": 24582,
+  "java_fixture_checks": 10,
+  "evidence_predecessor": "fc7acecd0fdcf2c75eaf70b2abecb80266a7f8ad"
 }

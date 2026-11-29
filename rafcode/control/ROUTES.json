@@ -16,7 +16,8 @@
         "rafcode/control/verify.py",
         "rafcode/control/POINTER.json",
         "rafcode/control/WORK_INDEX.json",
-        "rafcode/control/RECEIPT_G1.json"
+        "rafcode/control/RECEIPT_G1.json",
+        "rafcode/control/RECEIPT_G2_CANDIDATE.json"
       ],
       "depends": []
     },
@@ -29,7 +30,14 @@
         "authorial/rafshield_l0/policy.h",
         "authorial/rafshield_l0/policy.c",
         "authorial/rafshield_l0/test.c",
-        "authorial/rafshield_l0/verify.sh"
+        "authorial/rafshield_l0/verify.sh",
+        "authorial/rafshield_l0/policy_v2.h",
+        "authorial/rafshield_l0/policy_v2.c",
+        "authorial/rafshield_l0/test_v2.c",
+        "authorial/rafshield_l0/GeckoSessionGate.java",
+        "authorial/rafshield_l0/GateTest.java",
+        "authorial/rafshield_l0/verify_v2.sh",
+        "authorial/rafshield_l0/GECKO_BINDING.md"
       ],
       "depends": [
         "boot"
@@ -59,13 +67,17 @@
       "id": "gecko",
       "owner": "Mozilla-subsystem",
       "paths": [
-        "AGENTS.md"
+        "AGENTS.md",
+        "mobile/android/geckoview/src/main/java/org/mozilla/geckoview/GeckoSessionSettings.java",
+        "mobile/android/android-components/components/browser/engine-gecko/src/main/java/mozilla/components/browser/engine/gecko/GeckoEngineSession.kt",
+        "mobile/android/android-components/components/browser/engine-gecko/src/main/java/mozilla/components/browser/engine/gecko/GeckoEngine.kt",
+        "authorial/rafshield_l0/GECKO_BINDING.md"
       ],
       "depends": [
         "shield",
         "http"
       ],
-      "status": "HOOK_NOT_IDENTIFIED"
+      "status": "SESSION_API_OBSERVED_GRANULAR_HOOK_NOT_INTEGRATED"
     },
     {
       "id": "device",

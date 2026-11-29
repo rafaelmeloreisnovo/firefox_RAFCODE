@@ -1,0 +1,43 @@
+{
+  "schema": "RAFCODE_SCOPED_RECEIPT_V1",
+  "id": "MU-RAFSHIELD-V2-20261129-S1",
+  "predecessor_commit": "fc7acecd0fdcf2c75eaf70b2abecb80266a7f8ad",
+  "scope": "LOCAL_C_HOST_AND_OBJECTS_PLUS_JAVA_FIXTURE",
+  "v1": {
+    "checks": 3078,
+    "log_sha256": "a2d78b0a647a364dd3a5c3d9abf61220924b7a3d4304a120cfeccc53f57e2ace"
+  },
+  "v2": {
+    "checks": 24582,
+    "asan_ubsan": "PASS_SCOPED",
+    "cross_objects": [
+      "ARMv7 EABI5",
+      "AArch64",
+      "x86-64"
+    ],
+    "undefined_symbols": 0,
+    "java_fixture_checks": 10,
+    "log_sha256": "0b85feba5f7a43b7d4af521be15c3074b74539f6d80640d45b85f2a09d6f2010"
+  },
+  "source_sha256": {
+    "policy_v2.h": "019decf6588b0b77c82740dde2a35d15e48f4af64dd7892f2b9156b249bf9b15",
+    "policy_v2.c": "b31e93c7abc9264b4e5ea7b524f8a616443ee66d24f0cfaffc6695979a5c2d05",
+    "test_v2.c": "ed1c514746c82705237d56958d9106f414887b6a78b940ade265f90fd7cfe6d4",
+    "GeckoSessionGate.java": "f3845260e37b895d6bd0a8e7619ce66bde779991ed5ebd0011a9f479a2ef9c19",
+    "GateTest.java": "fb72583675bf2ad4ec9da2ed34e6155ed8ab64b8396a33ff443e9cb8863c6647",
+    "verify_v2.sh": "b0640fbb10f7f69ddcc6047c4739c7da63beb008ac9977c4fe6da9abb7b817f1"
+  },
+  "commands": [
+    "sh verify.sh",
+    "sh verify_v2.sh"
+  ],
+  "exit": 0,
+  "log_custody": "local execution; hash only in repository",
+  "gecko_api": "SOURCE_OBSERVED",
+  "geckoview_build": "NOT_RUN",
+  "gecko_policy_hook": "NOT_INTEGRATED",
+  "device": "NOT_RUN",
+  "ci": "NOT_RUN",
+  "performance": "NOT_MEASURED",
+  "claim_allowed": false
+}

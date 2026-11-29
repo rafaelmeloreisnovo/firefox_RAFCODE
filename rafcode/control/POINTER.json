@@ -5,8 +5,8 @@
   "index": "rafcode/control/ROUTES.json",
   "work": "rafcode/control/WORK_INDEX.json",
   "manifest": "rafcode/control/MANIFEST.sha256",
-  "receipt": "rafcode/control/RECEIPT_G1.json",
-  "predecessor_commit": "3514d251ff49896aa36eb07dd429bb58f957c1b4",
+  "receipt": "rafcode/control/RECEIPT_G2_CANDIDATE.json",
+  "predecessor_commit": "fc7acecd0fdcf2c75eaf70b2abecb80266a7f8ad",
   "resolve": "Read at one trusted pinned Git commit. Verify manifest before mutation. Never resolve each file at a different moving HEAD.",
   "scope": "review branch; no main promotion",
   "claim_allowed": false

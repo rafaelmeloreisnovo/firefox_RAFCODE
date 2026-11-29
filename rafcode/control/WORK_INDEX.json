@@ -22,7 +22,7 @@
         "authorial/rafshield_l0/*"
       ],
       "status": "TESTED_LOCAL_SCOPED",
-      "acceptance": "3078 host checks plus cross-ABI objects; no browser claim"
+      "acceptance": "V1 3078, V2 24582, cross-ABI objects and 10 Java fixture checks; no browser claim"
     },
     {
       "id": "P2",
@@ -31,8 +31,8 @@
         "P0"
       ],
       "write_set": [],
-      "status": "READY_READ_ONLY",
-      "acceptance": "identify exact hook and upstream owner; preserve CSP/sandbox"
+      "status": "SESSION_API_AND_FACTORY_OBSERVED_GRANULAR_HOOK_OPEN",
+      "acceptance": "Identify granular hook; preserve private/context/speculative lifecycle; compile and test real GeckoView"
     },
     {
       "id": "P3",
