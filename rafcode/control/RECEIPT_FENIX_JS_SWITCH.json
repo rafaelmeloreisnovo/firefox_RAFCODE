@@ -1,0 +1,66 @@
+{
+  "schema": "RAFCODE_SCOPED_RECEIPT_V1",
+  "id": "MU-FENIX-JS-SWITCH-20261129-S1",
+  "predecessor": "fa9e0cab405f8d6ea2487078711fe2fd37f8b7ff",
+  "scope": "SOURCE_AND_STATIC_WIRING_ONLY",
+  "checks": [
+    "unique anchor mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt",
+    "unique anchor mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt",
+    "unique anchor mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/SettingsFragment.kt",
+    "unique anchor mobile/android/fenix/app/src/main/res/xml/preferences.xml",
+    "unique anchor mobile/android/fenix/app/src/main/res/values/preference_keys.xml",
+    "unique anchor mobile/android/fenix/app/src/main/res/values/strings.xml",
+    "unique anchor mobile/android/fenix/app/src/test/java/org/mozilla/fenix/utils/SettingsTest.kt",
+    "startup/live inversion and unique resource linkage"
+  ],
+  "source_paths": [
+    {
+      "path": "mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt",
+      "predecessor_blob": "b479c7a780fcb81b313b783654dedb1209a78aa8",
+      "sha256": "c3f71626fb16c68948a592ca873abb23d6385dbe8726b5d8467b9a63e77111ca"
+    },
+    {
+      "path": "mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt",
+      "predecessor_blob": "331c7ad2b3dab77b15126aadca0f6e81d8d762bb",
+      "sha256": "64176b5d395a3059063b67f4d17c928cd763c49205f746ec25581d54434f4c69"
+    },
+    {
+      "path": "mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/SettingsFragment.kt",
+      "predecessor_blob": "e2c7705fbdff932c3d4df30465a3aa34e20e54d8",
+      "sha256": "7f819c1a7257786b04324eb9705133cb1f984047e9a6a1772daffa1aed8b8ff0"
+    },
+    {
+      "path": "mobile/android/fenix/app/src/main/res/xml/preferences.xml",
+      "predecessor_blob": "f0c23312eea218055efb7ed7beb1a05e15c9620e",
+      "sha256": "234c153540e2b3b4b0c238a0365b013d289b7902468b3637c4586cf71a665c57"
+    },
+    {
+      "path": "mobile/android/fenix/app/src/main/res/values/preference_keys.xml",
+      "predecessor_blob": "00ee2580fb3ed73abd6d425002348a020e22f4b5",
+      "sha256": "93653ca98db8ac3c695404b3ce788f4020e7722406a956574c43c865d227dac3"
+    },
+    {
+      "path": "mobile/android/fenix/app/src/main/res/values/strings.xml",
+      "predecessor_blob": "9bc8e835c19cb200f4f72f588aad0b2c2187e94c",
+      "sha256": "fb03db406c07be28dc6f8f4aa482bd18568bae5a1d5eb8807f600268bce6bb1b"
+    },
+    {
+      "path": "mobile/android/fenix/app/src/test/java/org/mozilla/fenix/utils/SettingsTest.kt",
+      "predecessor_blob": "a5b75a0979ce5abfaf5621f6907e01fcb85e8b07",
+      "sha256": "758248ea06f00ff72e761e8c87e7c07ecf05f75aa919e4aa5016627d761a590b"
+    }
+  ],
+  "engine_refs": {
+    "GeckoEngine": "d7573ab9d64ca992ff313ae5c94e78f1e8544e1b",
+    "GeckoRuntimeSettings": "2009f47a8ebfd08a009c6065b0bf21479bf541b3",
+    "DefaultSettings": "fbe35026057cff422763bc2a7e1d1a0f55a6d4f2"
+  },
+  "default_block": false,
+  "unit_test": "WRITTEN_NOT_RUN",
+  "android_build": "NOT_RUN",
+  "device": "NOT_RUN",
+  "granular_c_enforcement": "NOT_WIRED",
+  "performance": "NOT_MEASURED",
+  "rollback": "Revert this source delta with a successor commit; default false preserves compatibility.",
+  "claim_allowed": false
+}

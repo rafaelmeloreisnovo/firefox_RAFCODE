@@ -171,6 +171,7 @@ class Core(
     val engine: Engine by lazy {
         val defaultSettings =
             DefaultSettings(
+                javascriptEnabled = !context.components.settings.rafcodeBlockJavaScript,
                 requestInterceptor = requestInterceptor,
                 remoteDebuggingEnabled = context.components.settings.isRemoteDebuggingEnabled,
                 testingModeEnabled = false,

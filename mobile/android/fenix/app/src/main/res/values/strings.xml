@@ -724,6 +724,9 @@
     <string name="preferences_category_privacy_security">Privacy and security</string>
     <!-- Preference for advanced site settings -->
     <string name="preferences_site_settings">Site settings</string>
+    <!-- RAFCODE setting for disabling page JavaScript globally. -->
+    <string name="rafcode_block_javascript_title">Block website JavaScript</string>
+    <string name="rafcode_block_javascript_summary">Applies to all websites, including private tabs. Reload pages after changing this setting. Some sites and sign-ins may stop working.</string>
     <!-- Preference for private browsing options -->
     <string name="preferences_private_browsing_options">Private browsing</string>
     <!-- Preference for opening links in a private tab-->

@@ -149,6 +149,13 @@
             app:iconSpaceReserved="false"
             android:title="@string/preference_enhanced_tracking_protection" />
 
+        <androidx.preference.SwitchPreferenceCompat
+            android:key="@string/pref_key_rafcode_block_javascript"
+            android:title="@string/rafcode_block_javascript_title"
+            android:summary="@string/rafcode_block_javascript_summary"
+            android:defaultValue="false"
+            app:iconSpaceReserved="false" />
+
         <androidx.preference.Preference
             android:key="@string/pref_key_site_permissions"
             app:iconSpaceReserved="false"

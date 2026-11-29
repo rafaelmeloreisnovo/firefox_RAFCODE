@@ -85,6 +85,7 @@
     <string name="pref_key_private_browsing" translatable="false">pref_key_private_browsing</string>
     <string name="pref_key_leakcanary" translatable="false">pref_key_leakcanary</string>
     <string name="pref_key_remote_debugging" translatable="false">pref_key_remote_debugging</string>
+    <string name="pref_key_rafcode_block_javascript" translatable="false">pref_key_rafcode_block_javascript</string>
     <string name="pref_key_remote_improvements" translatable="false">pref_key_remote_improvements</string>
     <string name="pref_key_crash_reporting_choice" translatable="false">pref_key_crash_reporting_choice</string>
     <string name="pref_key_experimentation_v2" translatable="false">pref_key_experimentation_v2</string>

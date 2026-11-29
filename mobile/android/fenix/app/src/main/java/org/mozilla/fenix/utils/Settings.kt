@@ -731,6 +731,12 @@ class Settings(
             default = CrashReportOption.Ask.toString(),
         )
 
+    var rafcodeBlockJavaScript by
+        booleanPreference(
+            appContext.getPreferenceKey(R.string.pref_key_rafcode_block_javascript),
+            default = false,
+        )
+
     val isRemoteDebuggingEnabled by
         booleanPreference(
             appContext.getPreferenceKey(R.string.pref_key_remote_debugging),

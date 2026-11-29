@@ -623,6 +623,13 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
             }
         }
 
+        findPreference<Preference>(getPreferenceKey(R.string.pref_key_rafcode_block_javascript))
+            ?.setOnPreferenceChangeListener<Boolean> { _, newValue ->
+                requireComponents.core.engine.settings.javascriptEnabled = !newValue
+                settings.rafcodeBlockJavaScript = newValue
+                true
+            }
+
         preferenceRemoteDebugging?.isVisible = true
         preferenceRemoteDebugging?.setOnPreferenceChangeListener<Boolean> { preference, newValue ->
             settings.preferences.edit { putBoolean(preference.key, newValue) }

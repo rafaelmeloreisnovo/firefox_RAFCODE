@@ -1,17 +1,17 @@
 {
   "schema": "RAFCODE_BROWSER_STATE_V1",
   "base_commit": "116e46995a1ef229980ebeb506a50d184f419b63",
-  "state": "V2_IMPLEMENTED_TESTED_LOCAL_SCOPED",
+  "state": "FENIX_JS_SWITCH_IMPLEMENTED_UNTESTED",
   "claim_allowed": false,
   "coverage": "CONTROL_C_V1_V2_JAVA_FIXTURE_GECKO_API_SOURCE",
-  "integration": "CANDIDATE_ADAPTER_NOT_WIRED",
+  "integration": "GLOBAL_JS_SETTING_WIRED_SOURCE_ONLY",
   "android_armv7": "NOT_RUN",
   "android_arm64": "NOT_RUN",
   "performance": "NOT_MEASURED",
   "license_new_files": "TOKEN_VAZIO",
   "provider_merge_gate": "USER_AUTHORIZED_MAIN_SOURCE_CONSOLIDATION_ONLY",
   "entry": "rafcode/control/START_HERE.md",
-  "next": "Revalidate Gecko API against upstream base; full Android build, tests and baseline; license review before integration/release.",
+  "next": "Build Fenix and run persistence test plus real GeckoView navigation tests; verify reload, restart, private tabs, worker behavior; integrate granular C only after engine hooks are validated.",
   "rollback": "Corrective successor or revert of merge relative to first parent; no force push or history deletion.",
   "evidence_commit": "3514d251ff49896aa36eb07dd429bb58f957c1b4",
   "receipt": "rafcode/control/RECEIPT_G2_CANDIDATE.json",
@@ -24,7 +24,7 @@
     "AArch64",
     "x86-64"
   ],
-  "gecko_api": "PREVIOUS_BASE_OBSERVATION_REVALIDATION_REQUIRED",
+  "gecko_api": "REVALIDATED_RUNTIME_PREF",
   "local_policy_v2_checks": 24582,
   "java_fixture_checks": 10,
   "evidence_predecessor": "fc7acecd0fdcf2c75eaf70b2abecb80266a7f8ad",
@@ -35,5 +35,11 @@
   "prior_upstream_behind": 7418,
   "full_browser_build": "NOT_RUN",
   "ci": "NOT_RUN",
-  "sync_receipt": "rafcode/control/RECEIPT_UPSTREAM_SYNC.json"
+  "sync_receipt": "rafcode/control/RECEIPT_UPSTREAM_SYNC.json",
+  "fenix_js_switch": {
+    "default_block": false,
+    "persisted": true,
+    "source_test": "WRITTEN_NOT_RUN",
+    "receipt": "rafcode/control/RECEIPT_FENIX_JS_SWITCH.json"
+  }
 }

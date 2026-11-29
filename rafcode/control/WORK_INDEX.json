@@ -31,7 +31,7 @@
         "P0"
       ],
       "write_set": [],
-      "status": "SESSION_API_AND_FACTORY_OBSERVED_GRANULAR_HOOK_OPEN",
+      "status": "GLOBAL_JS_SWITCH_SOURCE_IMPLEMENTED_BUILD_PENDING",
       "acceptance": "Identify granular hook; preserve private/context/speculative lifecycle; compile and test real GeckoView"
     },
     {

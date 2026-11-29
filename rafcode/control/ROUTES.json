@@ -18,7 +18,8 @@
         "rafcode/control/WORK_INDEX.json",
         "rafcode/control/RECEIPT_G1.json",
         "rafcode/control/RECEIPT_G2_CANDIDATE.json",
-        "rafcode/control/RECEIPT_UPSTREAM_SYNC.json"
+        "rafcode/control/RECEIPT_UPSTREAM_SYNC.json",
+        "rafcode/control/RECEIPT_FENIX_JS_SWITCH.json"
       ],
       "depends": []
     },
@@ -72,13 +73,20 @@
         "mobile/android/geckoview/src/main/java/org/mozilla/geckoview/GeckoSessionSettings.java",
         "mobile/android/android-components/components/browser/engine-gecko/src/main/java/mozilla/components/browser/engine/gecko/GeckoEngineSession.kt",
         "mobile/android/android-components/components/browser/engine-gecko/src/main/java/mozilla/components/browser/engine/gecko/GeckoEngine.kt",
-        "authorial/rafshield_l0/GECKO_BINDING.md"
+        "authorial/rafshield_l0/GECKO_BINDING.md",
+        "mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt",
+        "mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt",
+        "mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/SettingsFragment.kt",
+        "mobile/android/fenix/app/src/main/res/xml/preferences.xml",
+        "mobile/android/fenix/app/src/main/res/values/preference_keys.xml",
+        "mobile/android/fenix/app/src/main/res/values/strings.xml",
+        "mobile/android/fenix/app/src/test/java/org/mozilla/fenix/utils/SettingsTest.kt"
       ],
       "depends": [
         "shield",
         "http"
       ],
-      "status": "PREVIOUS_BASE_OBSERVATION_REVALIDATION_REQUIRED"
+      "status": "FENIX_GLOBAL_JS_SWITCH_SOURCE_WIRED_GRANULAR_HOOK_OPEN"
     },
     {
       "id": "device",

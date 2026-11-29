@@ -191,6 +191,19 @@ class SettingsTest {
     }
 
     @Test
+    fun rafcodeJavaScriptBlockPersistsAndCanBeReversed() {
+        try {
+            assertFalse(settings.rafcodeBlockJavaScript)
+            settings.rafcodeBlockJavaScript = true
+            assertTrue(Settings(testContext).rafcodeBlockJavaScript)
+            settings.rafcodeBlockJavaScript = false
+            assertFalse(Settings(testContext).rafcodeBlockJavaScript)
+        } finally {
+            settings.rafcodeBlockJavaScript = false
+        }
+    }
+
+    @Test
     fun isRemoteDebuggingEnabled() {
         // When just created
         // Then
