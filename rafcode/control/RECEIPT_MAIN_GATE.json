@@ -1,0 +1,55 @@
+{
+  "schema": "RAFCODE_SCOPED_RECEIPT_V1",
+  "id": "MU-FENIX-MAIN-GATE-20261129-S1",
+  "predecessor": "7da417b3ba99d1ac5e6c8be75c4151f21c18faa6",
+  "source_paths": [
+    {
+      "path": "mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt",
+      "sha256": "c3f71626fb16c68948a592ca873abb23d6385dbe8726b5d8467b9a63e77111ca"
+    },
+    {
+      "path": "mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt",
+      "sha256": "64176b5d395a3059063b67f4d17c928cd763c49205f746ec25581d54434f4c69"
+    },
+    {
+      "path": "mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/SettingsFragment.kt",
+      "sha256": "5e2549ac6bf1894c38ec2b37f7df93c22589a2e1ffa16964eddd812d05f7cf1e"
+    },
+    {
+      "path": "mobile/android/fenix/app/src/main/res/xml/preferences.xml",
+      "sha256": "234c153540e2b3b4b0c238a0365b013d289b7902468b3637c4586cf71a665c57"
+    },
+    {
+      "path": "mobile/android/fenix/app/src/main/res/values/preference_keys.xml",
+      "sha256": "93653ca98db8ac3c695404b3ce788f4020e7722406a956574c43c865d227dac3"
+    },
+    {
+      "path": "mobile/android/fenix/app/src/main/res/values/strings.xml",
+      "sha256": "fb03db406c07be28dc6f8f4aa482bd18568bae5a1d5eb8807f600268bce6bb1b"
+    },
+    {
+      "path": "mobile/android/fenix/app/src/test/java/org/mozilla/fenix/utils/SettingsTest.kt",
+      "sha256": "758248ea06f00ff72e761e8c87e7c07ecf05f75aa919e4aa5016627d761a590b"
+    },
+    {
+      "path": "mobile/android/fenix/app/src/test/java/org/mozilla/fenix/settings/SettingsFragmentTest.kt",
+      "sha256": "846ac37b8f7d7d0ed4ce3ea9bf31523fffdc9ce0cbceb449c3e1fedfb04f592d"
+    },
+    {
+      "path": ".github/workflows/raf-l0-freestanding.yml",
+      "sha256": "1582f779507317f74c1c3093fbeb414a50abffdde9d150afa76c11596cc5bec0"
+    }
+  ],
+  "scope": "SOURCE_CHANGE_AND_CI_CONFIGURATION",
+  "changes": [
+    "required preference binding",
+    "reject non-Boolean callbacks without mutation",
+    "Fenix callback regression test",
+    "existing CI on main push with C V1/V2 and Java fixture plus manifest and source integrity"
+  ],
+  "test_status": "WRITTEN_NOT_RUN",
+  "ci": "AWAITING_PROVIDER_EXECUTION",
+  "build": "NOT_RUN",
+  "device": "NOT_RUN",
+  "claim_allowed": false
+}

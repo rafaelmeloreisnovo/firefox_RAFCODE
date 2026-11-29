@@ -73,6 +73,26 @@ class SettingsFragmentTest {
     }
 
     @Test
+    fun `RAFCode JavaScript switch updates the engine and rejects invalid values`() {
+        val settings = mockk<Settings>(relaxed = true)
+        val engineSettings = mockk<mozilla.components.concept.engine.Settings>(relaxed = true)
+        every { testContext.components.core.engine.settings } returns engineSettings
+        settingsFragment.setupRafcodeJavaScriptPreference(settings)
+        val preference = settingsFragment.requirePreference<Preference>(R.string.pref_key_rafcode_block_javascript)
+
+        assertFalse(preference.callChangeListener("invalid"))
+        verify(exactly = 0) { engineSettings.javascriptEnabled = any() }
+        verify(exactly = 0) { settings.rafcodeBlockJavaScript = any() }
+
+        assertTrue(preference.callChangeListener(true))
+        assertTrue(preference.callChangeListener(false))
+        verify(exactly = 1) { engineSettings.javascriptEnabled = false }
+        verify(exactly = 1) { engineSettings.javascriptEnabled = true }
+        verify(exactly = 1) { settings.rafcodeBlockJavaScript = true }
+        verify(exactly = 1) { settings.rafcodeBlockJavaScript = false }
+    }
+
+    @Test
     fun `account and error card visibility follows account state in new settings`() {
         val accountManager: FxaAccountManager = mockk(relaxed = true)
         val accountUi =

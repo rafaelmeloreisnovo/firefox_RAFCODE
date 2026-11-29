@@ -623,12 +623,7 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
             }
         }
 
-        findPreference<Preference>(getPreferenceKey(R.string.pref_key_rafcode_block_javascript))
-            ?.setOnPreferenceChangeListener<Boolean> { _, newValue ->
-                requireComponents.core.engine.settings.javascriptEnabled = !newValue
-                settings.rafcodeBlockJavaScript = newValue
-                true
-            }
+        setupRafcodeJavaScriptPreference(settings)
 
         preferenceRemoteDebugging?.isVisible = true
         preferenceRemoteDebugging?.setOnPreferenceChangeListener<Boolean> { preference, newValue ->
@@ -733,6 +728,20 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
             delay(SCROLL_INDICATOR_DELAY)
             scrollBarSize = originalSize
         }
+    }
+
+    @VisibleForTesting
+    internal fun setupRafcodeJavaScriptPreference(settings: Settings) {
+        requirePreference<Preference>(R.string.pref_key_rafcode_block_javascript).onPreferenceChangeListener =
+            Preference.OnPreferenceChangeListener { _, newValue ->
+                if (newValue !is Boolean) {
+                    false
+                } else {
+                    requireComponents.core.engine.settings.javascriptEnabled = !newValue
+                    settings.rafcodeBlockJavaScript = newValue
+                    true
+                }
+            }
     }
 
     @VisibleForTesting

@@ -19,7 +19,9 @@
         "rafcode/control/RECEIPT_G1.json",
         "rafcode/control/RECEIPT_G2_CANDIDATE.json",
         "rafcode/control/RECEIPT_UPSTREAM_SYNC.json",
-        "rafcode/control/RECEIPT_FENIX_JS_SWITCH.json"
+        "rafcode/control/RECEIPT_FENIX_JS_SWITCH.json",
+        "rafcode/control/RECEIPT_MAIN_GATE.json",
+        ".github/workflows/raf-l0-freestanding.yml"
       ],
       "depends": []
     },
@@ -80,7 +82,8 @@
         "mobile/android/fenix/app/src/main/res/xml/preferences.xml",
         "mobile/android/fenix/app/src/main/res/values/preference_keys.xml",
         "mobile/android/fenix/app/src/main/res/values/strings.xml",
-        "mobile/android/fenix/app/src/test/java/org/mozilla/fenix/utils/SettingsTest.kt"
+        "mobile/android/fenix/app/src/test/java/org/mozilla/fenix/utils/SettingsTest.kt",
+        "mobile/android/fenix/app/src/test/java/org/mozilla/fenix/settings/SettingsFragmentTest.kt"
       ],
       "depends": [
         "shield",

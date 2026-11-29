@@ -14,3 +14,5 @@ V2 delta: G1 C successor and Java fixture validated locally; G2 session-level AP
 Upstream source sync: upstream main 46b47ff24af5662c33b8651a14f683c6eb03b1f6; prior gap 7418 commits; revalidate all prior Gecko source references and build on the new base before integration. Main source consolidation is authorized, not release approval.
 
 G2/G3 source delta: Fenix global JavaScript switch uses the upstream runtime setting, opt-in to preserve compatibility. Persistence unit test written, not run. Full app compilation, device behavior and granular C enforcement remain open.
+
+Main gate: push-scoped existing CI runs C V1/V2, Java fixture, manifest and exact Fenix source receipt; not an Android build. UI callback rejects non-Boolean values and requires its preference. Actual CI and Fenix tests still require receipts.

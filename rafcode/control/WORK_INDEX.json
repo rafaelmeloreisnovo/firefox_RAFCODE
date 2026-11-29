@@ -31,7 +31,7 @@
         "P0"
       ],
       "write_set": [],
-      "status": "GLOBAL_JS_SWITCH_SOURCE_IMPLEMENTED_BUILD_PENDING",
+      "status": "GLOBAL_JS_SWITCH_HARDENED_TEST_WRITTEN",
       "acceptance": "Identify granular hook; preserve private/context/speculative lifecycle; compile and test real GeckoView"
     },
     {

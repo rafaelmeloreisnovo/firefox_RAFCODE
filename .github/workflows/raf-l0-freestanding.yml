@@ -1,10 +1,46 @@
 name: RAFCODE L0 | independent freestanding object gate
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'authorial/raf_l0/**'
+      - 'authorial/rafshield_l0/**'
+      - 'rafcode/control/**'
+      - 'rafcode/l0_http/**'
+      - 'NOVOexport/001_PONTEIRO/FIREFOX_RAF_L0_V1/**'
+      - '.github/workflows/raf-l0-freestanding.yml'
+      - 'AGENTS.md'
+      - 'mobile/android/geckoview/src/main/java/org/mozilla/geckoview/GeckoSessionSettings.java'
+      - 'mobile/android/android-components/components/browser/engine-gecko/src/main/java/mozilla/components/browser/engine/gecko/GeckoEngineSession.kt'
+      - 'mobile/android/android-components/components/browser/engine-gecko/src/main/java/mozilla/components/browser/engine/gecko/GeckoEngine.kt'
+      - 'mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt'
+      - 'mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt'
+      - 'mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/SettingsFragment.kt'
+      - 'mobile/android/fenix/app/src/main/res/xml/preferences.xml'
+      - 'mobile/android/fenix/app/src/main/res/values/preference_keys.xml'
+      - 'mobile/android/fenix/app/src/main/res/values/strings.xml'
+      - 'mobile/android/fenix/app/src/test/java/org/mozilla/fenix/utils/SettingsTest.kt'
+      - 'mobile/android/fenix/app/src/test/java/org/mozilla/fenix/settings/SettingsFragmentTest.kt'
   pull_request:
     paths:
       - 'authorial/raf_l0/**'
+      - 'authorial/rafshield_l0/**'
+      - 'rafcode/control/**'
+      - 'rafcode/l0_http/**'
       - 'NOVOexport/001_PONTEIRO/FIREFOX_RAF_L0_V1/**'
       - '.github/workflows/raf-l0-freestanding.yml'
+      - 'AGENTS.md'
+      - 'mobile/android/geckoview/src/main/java/org/mozilla/geckoview/GeckoSessionSettings.java'
+      - 'mobile/android/android-components/components/browser/engine-gecko/src/main/java/mozilla/components/browser/engine/gecko/GeckoEngineSession.kt'
+      - 'mobile/android/android-components/components/browser/engine-gecko/src/main/java/mozilla/components/browser/engine/gecko/GeckoEngine.kt'
+      - 'mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt'
+      - 'mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt'
+      - 'mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/SettingsFragment.kt'
+      - 'mobile/android/fenix/app/src/main/res/xml/preferences.xml'
+      - 'mobile/android/fenix/app/src/main/res/values/preference_keys.xml'
+      - 'mobile/android/fenix/app/src/main/res/values/strings.xml'
+      - 'mobile/android/fenix/app/src/test/java/org/mozilla/fenix/utils/SettingsTest.kt'
+      - 'mobile/android/fenix/app/src/test/java/org/mozilla/fenix/settings/SettingsFragmentTest.kt'
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,9 +57,24 @@ jobs:
           filter: blob:none
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            authorial/raf_l0
-            NOVOexport/001_PONTEIRO/FIREFOX_RAF_L0_V1
-            .github/workflows/raf-l0-freestanding.yml
+            /authorial/raf_l0
+            /authorial/rafshield_l0
+            /rafcode/control
+            /rafcode/l0_http
+            /NOVOexport/001_PONTEIRO/FIREFOX_RAF_L0_V1
+            /.github/workflows/raf-l0-freestanding.yml
+            /AGENTS.md
+            /mobile/android/geckoview/src/main/java/org/mozilla/geckoview/GeckoSessionSettings.java
+            /mobile/android/android-components/components/browser/engine-gecko/src/main/java/mozilla/components/browser/engine/gecko/GeckoEngineSession.kt
+            /mobile/android/android-components/components/browser/engine-gecko/src/main/java/mozilla/components/browser/engine/gecko/GeckoEngine.kt
+            /mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt
+            /mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt
+            /mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/SettingsFragment.kt
+            /mobile/android/fenix/app/src/main/res/xml/preferences.xml
+            /mobile/android/fenix/app/src/main/res/values/preference_keys.xml
+            /mobile/android/fenix/app/src/main/res/values/strings.xml
+            /mobile/android/fenix/app/src/test/java/org/mozilla/fenix/utils/SettingsTest.kt
+            /mobile/android/fenix/app/src/test/java/org/mozilla/fenix/settings/SettingsFragmentTest.kt
       - name: Check the exact producer HEAD
         shell: bash
         run: |
@@ -36,12 +87,31 @@ jobs:
           set -euo pipefail
           clang --version
           sh authorial/raf_l0/verify.sh
+          sh authorial/rafshield_l0/verify.sh
+          sh authorial/rafshield_l0/verify_v2.sh
+      - name: Verify manifest and route graph
+        shell: bash
+        run: python3 rafcode/control/verify.py
+      - name: Verify latest Fenix source receipt
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          receipt = json.loads(Path("rafcode/control/RECEIPT_MAIN_GATE.json").read_text())
+          for row in receipt["source_paths"]:
+              path = Path(row["path"])
+              if hashlib.sha256(path.read_bytes()).hexdigest() != row["sha256"]:
+                  raise SystemExit("FAIL source receipt " + str(path))
+          print("PASS_SCOPED Fenix source receipt", len(receipt["source_paths"]))
+          PY
       - name: Scoped receipt without browser claims
         if: always()
         shell: bash
         run: |
           echo "source_sha=${{ github.event.pull_request.head.sha || github.sha }}" >> "$GITHUB_STEP_SUMMARY"
-          echo 'scope=standalone_C11_objects_only' >> "$GITHUB_STEP_SUMMARY"
+          echo 'scope=standalone_C11_objects_Java_fixture_and_source_integrity' >> "$GITHUB_STEP_SUMMARY"
           echo 'firefox_browser_build=NOT_RUN' >> "$GITHUB_STEP_SUMMARY"
           echo 'device_e2e=NOT_RUN' >> "$GITHUB_STEP_SUMMARY"
           echo 'claim_allowed=false' >> "$GITHUB_STEP_SUMMARY"
