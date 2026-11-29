@@ -247,7 +247,9 @@ public class GeckoSession {
         return;
       }
       if (mMagnifier == null) {
-        mMagnifier = new Magnifier(mView);
+        @SuppressWarnings("deprecation")
+        final Magnifier magnifier = new Magnifier(mView);
+        mMagnifier = magnifier;
       }
 
       if (mView instanceof MagnifiableSurfaceView) {
@@ -416,13 +418,13 @@ public class GeckoSession {
     @WrapForJNI(calledFrom = "ui", dispatchTo = "current")
     public native void enableLayerUpdateNotifications(boolean enable);
 
-    // The compositor invokes this function just before compositing a frame where the
-    // document is different from the document composited on the last frame. In these
-    // cases, the viewport information we have in Java is no longer valid and needs to
-    // be replaced with the new viewport information provided.
+    // The compositor invokes this function with a batch of compositor scroll updates,
+    // in the order in which they occurred.
     @WrapForJNI(calledFrom = "ui")
-    private void notifyCompositorScrollUpdate(final ScrollPositionUpdate update) {
-      GeckoSession.this.onCompositorScrollUpdate(update);
+    private void notifyCompositorScrollUpdates(final ScrollPositionUpdate[] updates) {
+      for (final ScrollPositionUpdate update : updates) {
+        GeckoSession.this.onCompositorScrollUpdate(update);
+      }
     }
 
     @WrapForJNI(calledFrom = "ui")
@@ -1575,6 +1577,15 @@ public class GeckoSession {
     public native void requestContentMetrics(
         GeckoResult<ContentMetrics> result, ContentMetrics metrics);
 
+    // Records the outcome of a scroll capture image request as the
+    // geckoview.scroll_capture_tile_result labeled counter. The outcome values match
+    // the switch in GeckoViewSupport::RecordScrollCaptureTileResult.
+    @WrapForJNI(calledFrom = "ui", dispatchTo = "proxy")
+    public native void recordScrollCaptureTileResult(final int outcome);
+
+    @WrapForJNI(calledFrom = "ui", dispatchTo = "proxy")
+    public native void recordScrollCaptureOutcome(final int outcome);
+
     @WrapForJNI(calledFrom = "gecko")
     private synchronized void onReady(final @Nullable NativeQueue queue) {
       // onReady is called the first time the Gecko window is ready, with a null queue
@@ -1789,6 +1800,7 @@ public class GeckoSession {
    *
    * @param settings The settings to configure this GeckoSession, or null to use defaults.
    */
+  @SuppressWarnings("this-escape")
   public GeckoSession(final @Nullable GeckoSessionSettings settings) {
     mSettings = new GeckoSessionSettings(settings, this);
     mListener.registerListeners();
@@ -2928,9 +2940,9 @@ public class GeckoSession {
   /**
    * Set this GeckoSession as active or inactive, same as {@link #setActive}, except that going
    * inactive is skipped while {@link
-   * PictureInPictureController.SessionPictureInPicture#setKeepActive} is set. Once the embedder
-   * clears the flag, it must call {@link #setActive} with {@code false} if the session is no longer
-   * showing anywhere.
+   * PictureInPictureController.SessionPictureInPicture#setKeepActive} is set. A skipped
+   * deactivation is reported by {@link
+   * PictureInPictureController.SessionPictureInPicture#setKeepActive}.
    *
    * @param active A boolean determining whether the GeckoSession is active.
    */
@@ -2938,8 +2950,10 @@ public class GeckoSession {
   @OptIn(markerClass = ExperimentalGeckoViewApi.class)
   /* package */ void maybeSetActive(final boolean active) {
     if (!active && mPictureInPicture.keepsActive()) {
+      mPictureInPicture.setDeactivationDeferred(true);
       return;
     }
+    mPictureInPicture.setDeactivationDeferred(false);
     setActive(active);
   }
 
@@ -8862,6 +8876,9 @@ public class GeckoSession {
   /** Thrown when failure occurs when printing from a website. */
   @WrapForJNI
   public static class GeckoPrintException extends Exception {
+    @WrapForJNI(skip = true)
+    private static final long serialVersionUID = 1L;
+
     /** The print service was not available. */
     public static final int ERROR_PRINT_SETTINGS_SERVICE_NOT_AVAILABLE = -1;
 

@@ -17,7 +17,8 @@
         "rafcode/control/POINTER.json",
         "rafcode/control/WORK_INDEX.json",
         "rafcode/control/RECEIPT_G1.json",
-        "rafcode/control/RECEIPT_G2_CANDIDATE.json"
+        "rafcode/control/RECEIPT_G2_CANDIDATE.json",
+        "rafcode/control/RECEIPT_UPSTREAM_SYNC.json"
       ],
       "depends": []
     },
@@ -77,7 +78,7 @@
         "shield",
         "http"
       ],
-      "status": "SESSION_API_OBSERVED_GRANULAR_HOOK_NOT_INTEGRATED"
+      "status": "PREVIOUS_BASE_OBSERVATION_REVALIDATION_REQUIRED"
     },
     {
       "id": "device",

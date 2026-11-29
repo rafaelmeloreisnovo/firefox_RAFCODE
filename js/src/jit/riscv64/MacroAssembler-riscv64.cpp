@@ -10,6 +10,7 @@
 #include "mozilla/Casting.h"
 
 #include <bit>
+#include <cstdint>
 
 #include "jit/Bailouts.h"
 #include "jit/BaselineFrame.h"
@@ -17,6 +18,7 @@
 #include "jit/JitRuntime.h"
 #include "jit/MacroAssembler.h"
 #include "jit/MoveEmitter.h"
+#include "jit/ProcessExecutableMemory.h"
 #include "util/Memory.h"
 #include "util/PortableMath.h"
 #include "vm/JitActivation.h"  // jit::JitActivation
@@ -2557,6 +2559,8 @@ void MacroAssemblerRiscv64Compat::popValue(ValueOperand val) {
 
 void MacroAssemblerRiscv64Compat::breakpoint(uint32_t value) { break_(value); }
 
+void MacroAssemblerRiscv64Compat::crash() { break_(0); }
+
 void MacroAssemblerRiscv64Compat::handleFailureWithHandlerTail(
     Label* profilerExitTail, Label* bailoutTail,
     uint32_t* returnValueCheckOffset) {
@@ -2605,7 +2609,7 @@ void MacroAssemblerRiscv64Compat::handleFailureWithHandlerTail(
   asMasm().branch32(Assembler::Equal, a0, Imm32(ExceptionResumeKind::WasmCatch),
                     &wasmCatch);
 
-  breakpoint();  // Invalid kind.
+  crash();  // Invalid kind.
 
   // No exception handler. Load the error value, restore state and return from
   // the entry frame.
@@ -2723,14 +2727,16 @@ CodeOffset MacroAssemblerRiscv64Compat::toggledJump(Label* label) {
 
 CodeOffset MacroAssemblerRiscv64Compat::toggledCall(JitCode* target,
                                                     bool enabled) {
-  // 6 instruction to materialize the constant.
-  // + 1 instruction for jalr/nop.
-  AutoForbidPoolsAndNops afp(this, 7);
+  // auipc and addi materialize the target, then jalr or nop.
+  AutoForbidPoolsAndNops afp(this, 3);
 
   UseScratchRegisterScope temps(this);
   Register scratch = temps.Acquire();
 
-  BufferOffset bo = ma_liPatchable(scratch, ImmPtr(target->raw()));
+  BufferOffset bo = nextOffset();
+  auipc(scratch, 0);
+  addi(scratch, scratch, 0);
+  addPcRelativePatch(bo, target->raw());
   addPendingJump(bo, ImmPtr(target->raw()), RelocationKind::JITCODE);
   if (enabled) {
     jalr(scratch);
@@ -2937,7 +2943,7 @@ static void AtomicShiftToOffset(MacroAssembler& masm, unsigned nbytes,
     } else {
       // No single instruction available to zero other bits in the input
       // registers. Fallback to first shift and then mask.
-      (masm.sllw(std::get<1>(registers), std::get<1>(registers), offsetTemp),
+      (masm.sllw(std::get<1>(registers), std::get<0>(registers), offsetTemp),
        ...);
       (masm.and_(std::get<1>(registers), std::get<1>(registers), maskTemp),
        ...);
@@ -3495,11 +3501,7 @@ void MacroAssembler::atomicFetchOp(Scalar::Type type, Synchronization sync,
 // ========================================================================
 // JS atomic operations.
 
-void MacroAssembler::atomicPause() {
-  // `pause` hint defined in Zihintpause extension.
-  // It is encoded as `fence w, 0`.
-  fence(0b0001, 0b0000);
-}
+void MacroAssembler::atomicPause() { pause(); }
 
 // ===============================================================
 // Branch functions
@@ -3595,16 +3597,19 @@ void MacroAssembler::call(ImmPtr imm) {
 void MacroAssembler::call(ImmWord imm) { call(ImmPtr((void*)imm.value)); }
 
 void MacroAssembler::call(JitCode* c) {
-  // 6 instruction to materialize the constant.
-  // + 1 instructions for the call.
-  AutoForbidPoolsAndNops afp(this, 7);
-
   UseScratchRegisterScope temps(this);
   Register scratch = temps.Acquire();
-  BufferOffset bo = ma_liPatchable(scratch, ImmPtr(c->raw()));
+  BufferOffset bo = ma_call(ra, c->raw(), scratch);
   addPendingJump(bo, ImmPtr(c->raw()), RelocationKind::JITCODE);
-  callJitNoProfiler(scratch);
 }
+
+void MacroAssembler::tailJump(Register reg) { jump(reg); }
+
+void MacroAssembler::tailJump(const Address& addr) { jump(addr); }
+
+void MacroAssembler::tailJump(TrampolinePtr code) { jump(code); }
+
+void MacroAssembler::tailJump(JitCode* code) { jump(code); }
 
 void MacroAssembler::callWithABIPre(uint32_t* stackAdjust, bool callFromWasm) {
   MOZ_ASSERT(inCall_);
@@ -4479,7 +4484,7 @@ void MacroAssembler::setupUnalignedABICall(Register scratch) {
   setupNativeABICall();
   dynamicAlignment_ = true;
 
-  or_(scratch, StackPointer, zero);
+  ma_mv(scratch, StackPointer);
 
   // Force sp to be aligned
   asMasm().subPtr(Imm32(sizeof(uintptr_t)), StackPointer);
@@ -5919,62 +5924,81 @@ void MacroAssemblerRiscv64::ma_mul32(Register rd, Register rs, Imm32 rt) {
       break;
   }
 
-  if (rt.value > 0 && HasZbaExtension()) {
-    int ctz = std::countr_zero(uint32_t(rt.value));
-    if ((rt.value >> ctz) == 3) {
-      // rd = (rs * 2 + rs) << ctz
-      sh1add(rd, rs, rs);
-      if (ctz) {
-        slliw(rd, rd, ctz);
-      } else {
-        SignExtendWord(rd, rd);
+  if (rt.value > 0) {
+    const uint32_t uvalue = static_cast<uint32_t>(rt.value);
+    if (HasZbaExtension()) {
+      int ctz = std::countr_zero(uvalue);
+      if ((uvalue >> ctz) == 3) {
+        // rd = (rs * 2 + rs) << ctz
+        sh1add(rd, rs, rs);
+        if (ctz) {
+          slliw(rd, rd, ctz);
+        } else {
+          SignExtendWord(rd, rd);
+        }
+        return;
+      }
+      if ((uvalue >> ctz) == 5) {
+        // rd = (rs * 4 + rs) << ctz
+        sh2add(rd, rs, rs);
+        if (ctz) {
+          slliw(rd, rd, ctz);
+        } else {
+          SignExtendWord(rd, rd);
+        }
+        return;
+      }
+      if ((uvalue >> ctz) == 9) {
+        // rd = (rs * 8 + rs) << ctz
+        sh3add(rd, rs, rs);
+        if (ctz) {
+          slliw(rd, rd, ctz);
+        } else {
+          SignExtendWord(rd, rd);
+        }
+        return;
+      }
+    }
+
+    const uint8_t shift = mozilla::FloorLog2(uvalue);
+    // Use shift if constant is power of 2.
+    if (std::has_single_bit(uvalue)) {
+      slliw(rd, rs, shift);
+      return;
+    }
+
+    if (std::has_single_bit(uvalue + 1)) {
+      const int shift_plus_one = std::countr_zero(uvalue + 1);
+
+      UseScratchRegisterScope temps(this);
+      Register shifted = rd;
+      if (rd == rs) {
+        shifted = temps.Acquire();
+      }
+      slliw(shifted, rs, shift_plus_one);
+      subw(rd, shifted, rs);
+      return;
+    }
+
+    // If the constant cannot be encoded as (1<<C1), see if it can be encoded
+    // as (1<<C1) | (1<<C2), which can be computed using an add and a shift.
+    const uint32_t rest = uvalue - (UINT32_C(1) << shift);
+    if (std::has_single_bit(rest)) {
+      const int shift_rest = std::countr_zero(rest);
+
+      UseScratchRegisterScope temps(this);
+      Register shifted = rd;
+      if (rd == rs) {
+        shifted = temps.Acquire();
+      }
+
+      slliw(shifted, rs, (shift - shift_rest));
+      addw(rd, shifted, rs);
+      if (shift_rest != 0) {
+        slliw(rd, rd, shift_rest);
       }
       return;
     }
-    if ((rt.value >> ctz) == 5) {
-      // rd = (rs * 4 + rs) << ctz
-      sh2add(rd, rs, rs);
-      if (ctz) {
-        slliw(rd, rd, ctz);
-      } else {
-        SignExtendWord(rd, rd);
-      }
-      return;
-    }
-    if ((rt.value >> ctz) == 9) {
-      // rd = (rs * 8 + rs) << ctz
-      sh3add(rd, rs, rs);
-      if (ctz) {
-        slliw(rd, rd, ctz);
-      } else {
-        SignExtendWord(rd, rd);
-      }
-      return;
-    }
-  }
-
-  uint32_t shift = mozilla::FloorLog2(uint32_t(rt.value));
-
-  // If the constant has only one bit set, it can be encoded as a bit-shift.
-  if (std::has_single_bit(uint32_t(rt.value))) {
-    slliw(rd, rs, shift);
-    return;
-  }
-
-  // If the constant cannot be encoded as (1<<C1), see if it can be encoded
-  // as (1<<C1) | (1<<C2), which can be computed using an add and a shift.
-  uint32_t rest = rt.value - (1 << shift);
-  if (std::has_single_bit(rest)) {
-    uint32_t shift_rest = std::countr_zero(rest);
-    UseScratchRegisterScope temps(this);
-    Register scratch = temps.Acquire();
-
-    slliw(scratch, rs, (shift - shift_rest));
-    addw(rd, scratch, rs);
-    if (shift_rest != 0) {
-      slliw(rd, rd, shift_rest);
-    }
-    return;
   }
 
   UseScratchRegisterScope temps(this);
@@ -6000,9 +6024,7 @@ void MacroAssemblerRiscv64::ma_mul64(Register rd, Register rs, Imm64 rt) {
       ma_mv(rd, zero);
       return;
     case 1:
-      if (rd != rs) {
-        ma_mv(rd, rs);
-      }
+      ma_mv(rd, rs);
       return;
     case 2:
       add(rd, rs, rs);
@@ -6014,7 +6036,7 @@ void MacroAssemblerRiscv64::ma_mul64(Register rd, Register rs, Imm64 rt) {
   if (rt.value > 0) {
     const uint64_t uvalue = static_cast<uint64_t>(rt.value);
     if (HasZbaExtension()) {
-      int ctz = std::countr_zero(uint32_t(rt.value));
+      int ctz = std::countr_zero(uvalue);
       if ((uvalue >> ctz) == 3) {
         // rd = (rs * 2 + rs) << ctz
         sh1add(rd, rs, rs);
@@ -6041,38 +6063,43 @@ void MacroAssemblerRiscv64::ma_mul64(Register rd, Register rs, Imm64 rt) {
       }
     }
 
-    if (std::has_single_bit(uvalue + 1)) {
-      int32_t shift = std::countr_zero(uvalue + 1);
-
-      UseScratchRegisterScope temps(this);
-      Register savedRs = rs;
-      if (rd == rs) {
-        savedRs = temps.Acquire();
-        ma_mv(savedRs, rs);
-      }
-      slli(rd, rs, shift);
-      sub(rd, rd, savedRs);
-      return;
-    }
-
-    if (std::has_single_bit(uvalue - 1)) {
-      int32_t shift = std::countr_zero(uvalue - 1);
-
-      UseScratchRegisterScope temps(this);
-      Register savedRs = rs;
-      if (rd == rs) {
-        savedRs = temps.Acquire();
-        ma_mv(savedRs, rs);
-      }
-      slli(rd, rs, shift);
-      add(rd, rd, savedRs);
-      return;
-    }
-
+    const uint8_t shift = mozilla::FloorLog2(uvalue);
     // Use shift if constant is power of 2.
     if (std::has_single_bit(uvalue)) {
-      uint8_t shift = std::countr_zero(uvalue);
       slli(rd, rs, shift);
+      return;
+    }
+
+    if (std::has_single_bit(uvalue + 1)) {
+      const int shift_plus_one = std::countr_zero(uvalue + 1);
+
+      UseScratchRegisterScope temps(this);
+      Register shifted = rd;
+      if (rd == rs) {
+        shifted = temps.Acquire();
+      }
+      slli(shifted, rs, shift_plus_one);
+      sub(rd, shifted, rs);
+      return;
+    }
+
+    // If the constant cannot be encoded as (1<<C1), see if it can be encoded
+    // as (1<<C1) | (1<<C2), which can be computed using an add and a shift.
+    const uint64_t rest = uvalue - (UINT64_C(1) << shift);
+    if (std::has_single_bit(rest)) {
+      const int shift_rest = std::countr_zero(rest);
+
+      UseScratchRegisterScope temps(this);
+      Register shifted = rd;
+      if (rd == rs) {
+        shifted = temps.Acquire();
+      }
+
+      slli(shifted, rs, (shift - shift_rest));
+      add(rd, shifted, rs);
+      if (shift_rest != 0) {
+        slli(rd, rd, shift_rest);
+      }
       return;
     }
   }
@@ -6084,13 +6111,19 @@ void MacroAssemblerRiscv64::ma_mul64(Register rd, Register rs, Imm64 rt) {
 }
 
 BufferOffset MacroAssemblerRiscv64::ma_jump(ImmPtr dest) {
-  // 6 instruction to materialize the constant.
-  // + 1 instruction for jr.
-  AutoForbidPoolsAndNops afp(this, 7);
-
   UseScratchRegisterScope temps(this);
   Register scratch = temps.Acquire();
-  BufferOffset offset = ma_liPatchable(scratch, dest);
+  if (AddressIsInExecutableMemory(dest.value)) {
+    return ma_call(zero, dest.value, scratch);
+  }
+
+  // The target never changes, so materialize it in as few instructions as
+  // possible. Up to 8 instructions to materialize the constant.
+  // + 1 instruction for jr.
+  AutoForbidPoolsAndNops afp(this, 9);
+
+  BufferOffset offset = nextOffset();
+  ma_li(scratch, ImmWord(uintptr_t(dest.value)));
   jr(scratch);
   return offset;
 }
@@ -6287,12 +6320,12 @@ void MacroAssemblerRiscv64::ma_addPtrTestOverflow(Register rd, Register rj,
   Register scratch2 = temps.Acquire();
 
   if (imm.value == 0) {
-    ori(rd, rj, 0);
+    ma_mv(rd, rj);
     return;
   }
 
   if (rj == rd) {
-    ori(scratch2, rj, 0);
+    ma_mv(scratch2, rj);
     rj = scratch2;
   }
 
@@ -6313,13 +6346,13 @@ void MacroAssemblerRiscv64::ma_addPtrTestOverflow(Register rd, Register rj,
   Register scratch2 = temps.Acquire();
 
   if (imm.value == 0) {
-    ori(rd, rj, 0);
+    ma_mv(rd, rj);
     return;
   }
 
   if (rj == rd) {
     MOZ_ASSERT(rj != scratch2);
-    ori(scratch2, rj, 0);
+    ma_mv(scratch2, rj);
     rj = scratch2;
   }
 
@@ -6475,15 +6508,38 @@ void MacroAssemblerRiscv64::ma_push(FloatRegister f) {
   }
 }
 
-BufferOffset MacroAssemblerRiscv64::ma_call(ImmPtr dest) {
-  // 6 instruction to materialize the constant.
-  // + 1 instruction for jalr.
-  AutoForbidPoolsAndNops afp(this, 7);
+// Call |target| in executable memory, which is always within reach of auipc
+// and jalr, linking in |rd|, which is zero for a jump. The offset is written
+// by Assembler::executableCopy.
+BufferOffset MacroAssemblerRiscv64::ma_call(Register rd, void* target,
+                                            Register scratch) {
+  static_assert(
+      MaxCodeBytesPerProcess <= (static_cast<uint64_t>(1) << 31) - 2048,
+      "All JIT code must be within reach of auipc and jalr");
+  MOZ_ASSERT(AddressIsInExecutableMemory(target));
+  AutoForbidPoolsAndNops afp(this, 2);
 
+  BufferOffset offset = nextOffset();
+  auipc(scratch, 0);
+  jalr(rd, scratch, 0);
+  addPcRelativePatch(offset, target);
+  return offset;
+}
+
+BufferOffset MacroAssemblerRiscv64::ma_call(ImmPtr dest) {
   UseScratchRegisterScope temps(this);
   temps.Acquire(CallReg);
+  if (AddressIsInExecutableMemory(dest.value)) {
+    return ma_call(ra, dest.value, CallReg);
+  }
 
-  BufferOffset offset = ma_liPatchable(CallReg, dest);
+  // The target never changes, so materialize it in as few instructions as
+  // possible. Up to 8 instructions to materialize the constant.
+  // + 1 instruction for jalr.
+  AutoForbidPoolsAndNops afp(this, 9);
+
+  BufferOffset offset = nextOffset();
+  ma_li(CallReg, ImmWord(uintptr_t(dest.value)));
   jalr(CallReg);
   return offset;
 }

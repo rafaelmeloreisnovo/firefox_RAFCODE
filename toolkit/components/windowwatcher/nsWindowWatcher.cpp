@@ -39,7 +39,6 @@
 #include "nsIObserverService.h"
 #include "nsXPCOM.h"
 #include "nsIURI.h"
-#include "nsIWebBrowser.h"
 #include "nsIWebBrowserChrome.h"
 #include "nsIWebNavigation.h"
 #include "nsIWindowCreator.h"
@@ -1749,7 +1748,7 @@ nsresult nsWindowWatcher::RemoveWindow(nsWatcherWindowEntry* aInfo) {
     nsCOMPtr<mozIDOMWindowProxy> window = do_QueryReferent(aInfo->mWindow);
     if (window) {
       nsCOMPtr<nsISupports> domwin(do_QueryInterface(window));
-      os->NotifyObservers(domwin, "domwindowclosed", nullptr);
+      os->NotifyWhenScriptSafe(domwin, "domwindowclosed", nullptr);
     }
   }
 

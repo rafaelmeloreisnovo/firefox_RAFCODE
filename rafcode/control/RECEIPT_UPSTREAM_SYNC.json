@@ -1,0 +1,17 @@
+{
+  "schema": "RAFCODE_UPSTREAM_SYNC_V1",
+  "id": "MU-UPSTREAM-SYNC-20261129-S1",
+  "prior_main": "c3f752872ec3076d5a58e83d7ee45aab8dc3b995",
+  "upstream": "46b47ff24af5662c33b8651a14f683c6eb03b1f6",
+  "upstream_tree": "bd1f4dd5aa4bf029ae0d02d61742d31998ff017b",
+  "common_ancestor": "d4a9923322691e221ec1afac57715016071aa506",
+  "pre_sync_behind": 7418,
+  "pre_sync_ahead": 12,
+  "fork_diff_files": 38,
+  "method": "Two-parent merge using exact upstream tree plus four noncolliding fork-only subtrees, one noncolliding workflow and additive AGENTS instructions; control state and manifest updated.",
+  "preserved_upstream_agents_blob": "6e5e28bf76d3d6d40c65c806dcc9d2687b5e953e",
+  "verification": "Tree equality outside explicit overlay required before main update; readback after update required.",
+  "build": "NOT_RUN",
+  "device": "NOT_RUN",
+  "claim_allowed": false
+}

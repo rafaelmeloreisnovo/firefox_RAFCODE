@@ -399,52 +399,83 @@ static uint64_t AddAnimationsForWebRender(
   return animationsId;
 }
 
-static bool GenerateAndPushTextMask(nsIFrame* aFrame, gfxContext* aContext,
-                                    const nsRect& aFillRect,
-                                    nsDisplayListBuilder* aBuilder) {
+static bool NeedsBorderAreaMask(nsIFrame* aFrame, StyleBackgroundClip aClip) {
+  if (!BackgroundClipIncludesBorderArea(aClip)) {
+    return false;
+  }
+  for (auto side : AllPhysicalSides()) {
+    if (!aFrame->StyleBorder()->GetComputedBorderWidth(side)) {
+      continue;
+    }
+    switch (aFrame->StyleBorder()->GetBorderStyle(side)) {
+      case StyleBorderStyle::Dashed:
+      case StyleBorderStyle::Dotted:
+      case StyleBorderStyle::Double:
+        return true;
+      default:
+        break;
+    }
+  }
+  return false;
+}
+
+enum class MaskStatus { NotNeeded, DontPaint, Pushed };
+static MaskStatus GenerateAndPushBackgroundMaskIfNeeded(
+    nsIFrame* aFrame, StyleBackgroundClip aClip, gfxContext* aContext,
+    const nsRect& aBackgroundRect, nsDisplayListBuilder* aBuilder) {
+  const bool includesText = BackgroundClipIncludesText(aClip);
+  if (!includesText && !NeedsBorderAreaMask(aFrame, aClip)) {
+    return MaskStatus::NotNeeded;
+  }
   if (aBuilder->IsForGenerateGlyphMask()) {
-    return false;
+    return MaskStatus::DontPaint;
   }
-
-  SVGObserverUtils::GetAndObserveBackgroundClip(aFrame);
-
-  // The main function of enabling background-clip:text property value.
-  // When a nsDisplayBackgroundImage detects "text" bg-clip style, it will call
-  // this function to
-  // 1. Generate a mask by all descendant text frames
-  // 2. Push the generated mask into aContext.
-
-  gfxContext* sourceCtx = aContext;
-  LayoutDeviceRect bounds = LayoutDeviceRect::FromAppUnits(
-      aFillRect, aFrame->PresContext()->AppUnitsPerDevPixel());
-
-  // Create a mask surface.
-  RefPtr<DrawTarget> sourceTarget = sourceCtx->GetDrawTarget();
-  RefPtr<DrawTarget> maskDT = sourceTarget->CreateClippedDrawTarget(
-      bounds.ToUnknownRect(), SurfaceFormat::A8);
+  auto bounds = LayoutDeviceRect::FromAppUnits(
+      aBackgroundRect, aFrame->PresContext()->AppUnitsPerDevPixel());
+  RefPtr<DrawTarget> maskDT =
+      aContext->GetDrawTarget()->CreateClippedDrawTarget(bounds.ToUnknownRect(),
+                                                         SurfaceFormat::A8);
   if (!maskDT || !maskDT->IsValid()) {
-    return false;
+    return MaskStatus::DontPaint;
   }
-  gfxContext maskCtx(maskDT, /* aPreserveTransform */ true);
-  maskCtx.Multiply(Matrix::Translation(bounds.TopLeft().ToUnknownPoint()));
 
-  // Shade text shape into mask A8 surface.
-  nsLayoutUtils::PaintFrame(
-      &maskCtx, aFrame, nsRect(nsPoint(0, 0), aFrame->GetSize()),
-      NS_RGB(255, 255, 255), nsDisplayListBuilderMode::GenerateGlyph);
+  if (BackgroundClipIncludesBorderArea(aClip)) {
+    nsStyleBorder border(*aFrame->StyleBorder());
+    const auto kOpaqueMaskColor = StyleColor::FromColor(NS_RGB(255, 255, 255));
+    for (auto side : AllPhysicalSides()) {
+      border.BorderColorFor(side) = kOpaqueMaskColor;
+    }
+    auto renderer = nsCSSRendering::CreateNullBorderRendererWithStyleBorder(
+        aFrame->PresContext(), maskDT, aFrame, aBackgroundRect, aBackgroundRect,
+        border, aFrame->Style(), nullptr, aFrame->GetSkipSides());
+    if (renderer) {
+      renderer->DrawBorders();
+    }
+  }
 
-  // Push the generated mask into aContext, so that the caller can pop and
-  // blend with it.
+  if (includesText) {
+    SVGObserverUtils::GetAndObserveBackgroundClip(aFrame);
 
-  Matrix currentMatrix = sourceCtx->CurrentMatrix();
-  Matrix invCurrentMatrix = currentMatrix;
-  invCurrentMatrix.Invert();
+    gfxContext maskCtx(maskDT, /* aPreserveTransform */ true);
+    maskCtx.Multiply(Matrix::Translation(bounds.TopLeft().ToUnknownPoint()));
 
-  RefPtr<SourceSurface> maskSurface = maskDT->Snapshot();
-  sourceCtx->PushGroupForBlendBack(gfxContentType::COLOR_ALPHA, 1.0,
-                                   maskSurface, invCurrentMatrix);
+    // Shade text shape into mask A8 surface.
+    nsLayoutUtils::PaintFrame(&maskCtx, aFrame, aFrame->GetRectRelativeToSelf(),
+                              NS_RGB(255, 255, 255),
+                              nsDisplayListBuilderMode::GenerateGlyph);
+  }
 
-  return true;
+  Matrix inverse = aContext->CurrentMatrix();
+  if (!inverse.Invert()) {
+    return MaskStatus::DontPaint;
+  }
+  RefPtr<SourceSurface> mask = maskDT->Snapshot();
+  if (!mask) {
+    return MaskStatus::DontPaint;
+  }
+  aContext->PushGroupForBlendBack(gfxContentType::COLOR_ALPHA, 1.0, mask,
+                                  inverse);
+  return MaskStatus::Pushed;
 }
 
 nsDisplayWrapper* nsDisplayWrapList::CreateShallowCopy(
@@ -699,9 +730,12 @@ nsRect nsDisplayListBuilder::OutOfFlowDisplayData::ComputeVisibleRectForFrame(
     // async-scrolling the visual viewport within the layout viewport will not
     // checkerboard. (In general the fixed-position element can be as large as
     // the layout viewport, which at a high zoom level can cause us to paint too
-    // large of an area.)
+    // large of an area.) Don't restrict when the frame should cover the root
+    // scrollbars and scrollbar-gutter, because the displayport is clamped to
+    // the root scroll port, which doesn't include those areas.
     PresShell* presShell = aFrame->PresShell();
-    if (presShell->IsVisualViewportSizeSet()) {
+    if (presShell->IsVisualViewportSizeSet() &&
+        !ViewportFrame::ShouldCoverScrollbars(aFrame)) {
       const ScrollContainerFrame* rootScrollContainerFrame =
           presShell->GetRootScrollContainerFrame();
       MOZ_ASSERT(rootScrollContainerFrame,
@@ -1964,11 +1998,11 @@ void nsDisplayListBuilder::AdjustWindowDraggingRegion(nsIFrame* aFrame) {
     return;
   }
 
-  gfx::IntRect rect(transformedDevPixelBorderBoxInt.ToUnknownRect());
   if (styleUI->mWindowDragging == StyleWindowDragging::Drag) {
-    mRetainedWindowDraggingRegion.Add(aFrame, rect);
+    mRetainedWindowDraggingRegion.Add(aFrame, transformedDevPixelBorderBoxInt);
   } else {
-    mRetainedWindowNoDraggingRegion.Add(aFrame, rect);
+    mRetainedWindowNoDraggingRegion.Add(aFrame,
+                                        transformedDevPixelBorderBoxInt);
   }
 }
 
@@ -1979,11 +2013,10 @@ LayoutDeviceIntRegion nsDisplayListBuilder::GetWindowDraggingRegion() const {
     return result;
   }
 
-  LayoutDeviceIntRegion dragRegion =
-      mRetainedWindowDraggingRegion.ToLayoutDeviceIntRegion();
+  LayoutDeviceIntRegion dragRegion = mRetainedWindowDraggingRegion.ToRegion();
 
   LayoutDeviceIntRegion noDragRegion =
-      mRetainedWindowNoDraggingRegion.ToLayoutDeviceIntRegion();
+      mRetainedWindowNoDraggingRegion.ToRegion();
 
   result.Sub(dragRegion, noDragRegion);
   return result;
@@ -2024,7 +2057,8 @@ void RetainedDisplayList::AddSizeOfExcludingThis(nsWindowSizes& aSizes) const {
   aSizes.mLayoutRetainedDisplayListSize += n;
 }
 
-size_t nsDisplayListBuilder::WeakFrameRegion::SizeOfExcludingThis(
+template <typename RegionType>
+size_t nsDisplayListBuilder::WeakFrameRegion<RegionType>::SizeOfExcludingThis(
     MallocSizeOf aMallocSizeOf) const {
   size_t n = 0;
   n += mFrames.ShallowSizeOfExcludingThis(aMallocSizeOf);
@@ -2035,7 +2069,9 @@ size_t nsDisplayListBuilder::WeakFrameRegion::SizeOfExcludingThis(
 /**
  * Removes modified frames and rects from this WeakFrameRegion.
  */
-void nsDisplayListBuilder::WeakFrameRegion::RemoveModifiedFramesAndRects() {
+template <typename RegionType>
+void nsDisplayListBuilder::WeakFrameRegion<
+    RegionType>::RemoveModifiedFramesAndRects() {
   MOZ_ASSERT(mFrames.Length() == mRects.Length());
 
   uint32_t i = 0;
@@ -2060,6 +2096,9 @@ void nsDisplayListBuilder::WeakFrameRegion::RemoveModifiedFramesAndRects() {
   mFrames.TruncateLength(length);
   mRects.TruncateLength(length);
 }
+
+template struct nsDisplayListBuilder::WeakFrameRegion<nsRegion>;
+template struct nsDisplayListBuilder::WeakFrameRegion<LayoutDeviceIntRegion>;
 
 void nsDisplayListBuilder::RemoveModifiedWindowRegions() {
   mRetainedWindowDraggingRegion.RemoveModifiedFramesAndRects();
@@ -3053,26 +3092,6 @@ void nsDisplayBackgroundImage::Destroy(nsDisplayListBuilder* aBuilder) {
   nsPaintedDisplayItem::Destroy(aBuilder);
 }
 
-static bool NeedsBorderAreaMask(nsIFrame* aFrame, StyleBackgroundClip aClip) {
-  if (aClip != StyleBackgroundClip::BorderArea) {
-    return false;
-  }
-  for (auto side : AllPhysicalSides()) {
-    if (!aFrame->StyleBorder()->GetComputedBorderWidth(side)) {
-      continue;
-    }
-    switch (aFrame->StyleBorder()->GetBorderStyle(side)) {
-      case StyleBorderStyle::Dashed:
-      case StyleBorderStyle::Dotted:
-      case StyleBorderStyle::Double:
-        return true;
-      default:
-        break;
-    }
-  }
-  return false;
-}
-
 static void SetBackgroundClipRegion(
     DisplayListClipState::AutoSaveRestore& aClipState, nsIFrame* aFrame,
     const nsStyleImageLayers::Layer& aLayer, const nsRect& aBackgroundRect,
@@ -3251,6 +3270,12 @@ AppendedBackgroundType nsDisplayBackgroundImage::AppendBackgroundItemsToTop(
            aFrame, DisplayItemType::TYPE_BACKGROUND_COLOR) &&
        !isThemed);
   if (!needsBackgroundColor && !isThemed && bg->IsTransparent(bgSC)) {
+    return AppendedBackgroundType::None;
+  }
+
+  // The WebVTT cue background box inherits and paints the ::cue background.
+  // https://w3c.github.io/webvtt/#the-cue-pseudo-element
+  if (bgSC->GetPseudoType() == PseudoStyleType::Cue) {
     return AppendedBackgroundType::None;
   }
 
@@ -3525,8 +3550,12 @@ bool nsDisplayBackgroundImage::CanApplyOpacity(
 
 bool nsDisplayBackgroundImage::CanBuildWebRenderDisplayItems(
     WebRenderLayerManager* aManager, nsDisplayListBuilder* aBuilder) const {
-  return mBackgroundStyle->StyleBackground()->mImage.mLayers[mLayer].mClip !=
-             StyleBackgroundClip::Text &&
+  return !BackgroundClipIncludesText(mBackgroundStyle->StyleBackground()
+                                         ->mImage.mLayers[mLayer]
+                                         .mClip) &&
+         // TODO(bug 2091458): clip by the border-shape outer path with a
+         // WebRender path clip instead of falling back.
+         StyleFrame()->StyleBorder()->mBorderShape.IsNone() &&
          nsCSSRendering::CanBuildWebRenderDisplayItemsForStyleImageLayer(
              aManager, *StyleFrame()->PresContext(), StyleFrame(),
              mBackgroundStyle->StyleBackground(), mLayer,
@@ -3753,20 +3782,15 @@ nsRegion nsDisplayBackgroundImage::GetOpaqueRegion(
         layer.mClip != StyleBackgroundClip::Text &&
         // 'border-area' leaves a hole in the middle, so nothing is reliably
         // opaque.
-        layer.mClip != StyleBackgroundClip::BorderArea) {
+        layer.mClip != StyleBackgroundClip::BorderArea &&
+        layer.mClip != StyleBackgroundClip::BorderAreaText &&
+        // border-shape clips the background to an arbitrary path.
+        mFrame->StyleBorder()->mBorderShape.IsNone()) {
       result = GetInsideClipRect(this, layer.mClip, mBounds, mBackgroundRect);
     }
   }
 
   return result;
-}
-
-Maybe<nscolor> nsDisplayBackgroundImage::IsUniform(
-    nsDisplayListBuilder* aBuilder) const {
-  if (!mBackgroundStyle) {
-    return Some(NS_RGBA(0, 0, 0, 0));
-  }
-  return Nothing();
 }
 
 nsRect nsDisplayBackgroundImage::GetPositioningArea() const {
@@ -3813,15 +3837,14 @@ void nsDisplayBackgroundImage::PaintInternal(nsDisplayListBuilder* aBuilder,
   const nsStyleImageLayers::Layer& layer =
       mBackgroundStyle->StyleBackground()->mImage.mLayers[mLayer];
   StyleBackgroundClip clip = layer.mClip;
-  if (clip == StyleBackgroundClip::Text) {
-    if (!GenerateAndPushTextMask(StyleFrame(), aCtx, mBackgroundRect,
-                                 aBuilder)) {
-      return;
-    }
+  const auto maskStatus = GenerateAndPushBackgroundMaskIfNeeded(
+      StyleFrame(), clip, ctx, mBackgroundRect, aBuilder);
+  if (maskStatus == MaskStatus::DontPaint) {
+    return;
   }
-
-  auto popTextGroup = MakeScopeExit([&] {
-    if (clip == StyleBackgroundClip::Text) {
+  const bool needsMask = maskStatus == MaskStatus::Pushed;
+  auto popMaskGroup = MakeScopeExit([&] {
+    if (needsMask) {
       ctx->PopGroupAndBlend();
     }
   });
@@ -3830,9 +3853,17 @@ void nsDisplayBackgroundImage::PaintInternal(nsDisplayListBuilder* aBuilder,
   // painted by the border). The outer border-box clip is applied by the
   // display item's clip.
   Maybe<gfxContextAutoSaveRestore> borderAreaClip;
-  if (clip == StyleBackgroundClip::BorderArea) {
+  if (clip == StyleBackgroundClip::BorderArea && !needsMask) {
     borderAreaClip.emplace(ctx);
     ClipBackgroundToBorderArea(ctx, StyleFrame(), layer, mBackgroundRect);
+  }
+
+  Maybe<gfxContextAutoSaveRestore> borderShapeClip;
+  if (RefPtr<Path> shapePath = nsCSSRendering::BorderShapeOuterPath(
+          StyleFrame(), nsRect(ToReferenceFrame(), mFrame->GetSize()),
+          ctx->GetDrawTarget())) {
+    borderShapeClip.emplace(ctx);
+    ctx->Clip(shapePath);
   }
 
   nsCSSRendering::PaintBGParams params =
@@ -3985,11 +4016,6 @@ nsRegion nsDisplayThemedBackground::GetOpaqueRegion(
   return result;
 }
 
-Maybe<nscolor> nsDisplayThemedBackground::IsUniform(
-    nsDisplayListBuilder* aBuilder) const {
-  return Nothing();
-}
-
 nsRect nsDisplayThemedBackground::GetPositioningArea() const {
   return mBackgroundRect;
 }
@@ -4116,6 +4142,12 @@ WebRenderCommandsResult nsDisplayBackgroundColor::CreateWebRenderCommands(
     return Err("background-clip: text is not supported");
   }
 
+  // TODO(bug 2091458): clip by the border-shape outer path with a WebRender
+  // path clip instead of falling back.
+  if (!mFrame->StyleBorder()->mBorderShape.IsNone()) {
+    return Err("border-shape clips the background with an arbitrary path");
+  }
+
   uint64_t animationsId = 0;
   // We don't support background-color animations on table elements yet.
   if (GetType() == DisplayItemType::TYPE_BACKGROUND_COLOR) {
@@ -4154,6 +4186,7 @@ void nsDisplayBackgroundColor::PaintWithClip(nsDisplayListBuilder* aBuilder,
                                              const DisplayItemClip& aClip) {
   MOZ_ASSERT(!HasBackgroundClipText());
   MOZ_ASSERT(mBottomLayerClip != StyleBackgroundClip::BorderArea);
+  MOZ_ASSERT(mFrame->StyleBorder()->mBorderShape.IsNone());
 
   if (mColor == sRGBColor()) {
     return;
@@ -4202,54 +4235,42 @@ void nsDisplayBackgroundColor::Paint(nsDisplayListBuilder* aBuilder,
     return;
   }
 
-#if 0
-  // See https://bugzilla.mozilla.org/show_bug.cgi?id=1148418#c21 for why this
-  // results in a precision induced rounding issue that makes the rect one
-  // pixel shorter in rare cases. Disabled in favor of the old code for now.
-  // Note that the pref layout.css.devPixelsPerPx needs to be set to 1 to
-  // reproduce the bug.
-  //
-  // TODO:
-  // This new path does not include support for background-clip:text; need to
-  // be fixed if/when we switch to this new code path.
-
-  DrawTarget& aDrawTarget = *aCtx->GetDrawTarget();
-
-  Rect rect = NSRectToSnappedRect(mBackgroundRect,
-                                  mFrame->PresContext()->AppUnitsPerDevPixel(),
-                                  aDrawTarget);
-  ColorPattern color(ToDeviceColor(mColor));
-  aDrawTarget.FillRect(rect, color);
-#else
   gfxContext* ctx = aCtx;
   gfxRect bounds = nsLayoutUtils::RectToGfxRect(
       mBackgroundRect, mFrame->PresContext()->AppUnitsPerDevPixel());
 
-  if (HasBackgroundClipText()) {
-    if (!GenerateAndPushTextMask(mFrame, aCtx, mBackgroundRect, aBuilder)) {
-      return;
-    }
-
-    ctx->SetColor(mColor);
-    ctx->NewPath();
-    ctx->SnappedRectangle(bounds);
-    ctx->Fill();
-    ctx->PopGroupAndBlend();
+  const auto maskStatus = GenerateAndPushBackgroundMaskIfNeeded(
+      mFrame, mBottomLayerClip, ctx, mBackgroundRect, aBuilder);
+  if (maskStatus == MaskStatus::DontPaint) {
     return;
   }
+  const bool needsMask = maskStatus == MaskStatus::Pushed;
+
+  auto popMaskGroup = MakeScopeExit([&] {
+    if (needsMask) {
+      ctx->PopGroupAndBlend();
+    }
+  });
 
   Maybe<gfxContextAutoSaveRestore> borderAreaClip;
-  if (mBottomLayerClip == StyleBackgroundClip::BorderArea) {
+  if (mBottomLayerClip == StyleBackgroundClip::BorderArea && !needsMask) {
     borderAreaClip.emplace(ctx);
     ClipBackgroundToBorderArea(
         ctx, mFrame, mFrame->StyleBackground()->BottomLayer(), mBackgroundRect);
+  }
+
+  Maybe<gfxContextAutoSaveRestore> borderShapeClip;
+  if (RefPtr<Path> shapePath = nsCSSRendering::BorderShapeOuterPath(
+          mFrame, nsRect(ToReferenceFrame(), mFrame->GetSize()),
+          ctx->GetDrawTarget())) {
+    borderShapeClip.emplace(ctx);
+    ctx->Clip(shapePath);
   }
 
   ctx->SetColor(mColor);
   ctx->NewPath();
   ctx->SnappedRectangle(bounds);
   ctx->Fill();
-#endif
 }
 
 nsRegion nsDisplayBackgroundColor::GetOpaqueRegion(
@@ -4266,18 +4287,15 @@ nsRegion nsDisplayBackgroundColor::GetOpaqueRegion(
   }
 
   if (!mHasStyle || HasBackgroundClipText() ||
-      mBottomLayerClip == StyleBackgroundClip::BorderArea) {
+      mBottomLayerClip == StyleBackgroundClip::BorderArea ||
+      // border-shape clips the background to an arbitrary path.
+      !mFrame->StyleBorder()->mBorderShape.IsNone()) {
     return nsRegion();
   }
 
   *aSnap = true;
   return GetInsideClipRect(this, mBottomLayerClip, mBackgroundRect,
                            mBackgroundRect);
-}
-
-Maybe<nscolor> nsDisplayBackgroundColor::IsUniform(
-    nsDisplayListBuilder* aBuilder) const {
-  return Some(mColor.ToABGR());
 }
 
 void nsDisplayBackgroundColor::HitTest(nsDisplayListBuilder* aBuilder,
@@ -4489,12 +4507,19 @@ nsDisplayBorder::nsDisplayBorder(nsDisplayListBuilder* aBuilder,
   mBounds = CalculateBounds<nsRect>(*mFrame->StyleBorder());
 }
 
+nsRect nsDisplayBorder::CalculateBorderShapeBounds() const {
+  nsRect bounds(ToReferenceFrame(), mFrame->GetSize());
+  bounds.Inflate(nsCSSRendering::BorderShapePaintOverflow(mFrame));
+  return bounds;
+}
+
 bool nsDisplayBorder::IsInvisibleInRect(const nsRect& aRect) const {
   nsRect paddingRect = GetPaddingRect();
   const nsStyleBorder* styleBorder;
   if (paddingRect.Contains(aRect) &&
       !(styleBorder = mFrame->StyleBorder())->IsBorderImageSizeAvailable() &&
-      !nsLayoutUtils::HasNonZeroCorner(styleBorder->mBorderRadius)) {
+      !nsLayoutUtils::HasNonZeroCorner(styleBorder->mBorderRadius) &&
+      styleBorder->mBorderShape.IsNone()) {
     // aRect is entirely inside the content rect, and no part
     // of the border is rendered inside the content rect, so we are not
     // visible
@@ -4951,12 +4976,6 @@ nsRegion nsDisplayWrapList::GetOpaqueRegion(nsDisplayListBuilder* aBuilder,
   bool snap;
   return ::mozilla::GetOpaqueRegion(aBuilder, GetChildren(),
                                     GetBounds(aBuilder, &snap));
-}
-
-Maybe<nscolor> nsDisplayWrapList::IsUniform(
-    nsDisplayListBuilder* aBuilder) const {
-  // We could try to do something but let's conservatively just return Nothing.
-  return Nothing();
 }
 
 void nsDisplayWrapper::Paint(nsDisplayListBuilder* aBuilder, gfxContext* aCtx) {
@@ -5689,6 +5708,14 @@ WebRenderCommandsResult nsDisplayViewTransitionCapture::CreateWebRenderCommands(
   auto* vt = pc->Document()->GetActiveViewTransition();
   auto key = [&]() -> Maybe<wr::SnapshotImageKey> {
     if (NS_WARN_IF(!vt)) {
+      return Nothing();
+    }
+    if (!isRoot && capturedFrame != mFrame &&
+        NS_WARN_IF(!GetMergedFrames().Contains(capturedFrame))) {
+      // FIXME(emilio): This ideally shouldn't happen, but we might not be able
+      // to properly merge all items belonging to a fragmented inline, see
+      // bug 2014087 for the equivalent opacity bug. In that case, we only honor
+      // the first fragment's capture.
       return Nothing();
     }
     const auto* key =
@@ -8967,16 +8994,10 @@ void nsDisplayMasksAndClipPaths::PrintEffects(nsACString& aTo) {
   // XXX Check return value?
   SVGObserverUtils::GetAndObserveClipPath(firstFrame, &clipPathFrame);
   if (clipPathFrame) {
-    if (!first) {
-      aTo += ", ";
-    }
     aTo += nsPrintfCString(
         "clip(%s)", clipPathFrame->IsTrivial() ? "trivial" : "non-trivial");
     first = false;
   } else if (mFrame->StyleSVGReset()->HasClipPath()) {
-    if (!first) {
-      aTo += ", ";
-    }
     aTo += "clip(basic-shape)";
     first = false;
   }
@@ -9219,16 +9240,12 @@ WebRenderCommandsResult nsDisplayFilters::CreateWebRenderCommands(
 void nsDisplayFilters::PrintEffects(nsACString& aTo) {
   nsIFrame* firstFrame =
       nsLayoutUtils::FirstContinuationOrIBSplitSibling(mFrame);
-  bool first = true;
   aTo += " effects=(";
   // We may exist for a mix of CSS filter functions and/or references to SVG
   // filters.  If we have invalid references to SVG filters then we paint
   // nothing, but otherwise we will apply one or more filters.
   if (SVGObserverUtils::GetAndObserveFilters(firstFrame, nullptr) !=
       SVGObserverUtils::ReferenceState::HasRefsSomeInvalid) {
-    if (!first) {
-      aTo += ", ";
-    }
     aTo += "filter";
   }
   aTo += ")";

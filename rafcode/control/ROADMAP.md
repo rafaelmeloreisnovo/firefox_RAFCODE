@@ -10,3 +10,5 @@ G7: independent review, exact-head CI/device receipts and authorization before m
 Current scope G0/G1 candidate; not a running browser shield.
 
 V2 delta: G1 C successor and Java fixture validated locally; G2 session-level API/factory identified, granular enforcement and real GeckoView build remain open. See RECEIPT_G2_CANDIDATE.json and GECKO_BINDING.md. V1 retained.
+
+Upstream source sync: upstream main 46b47ff24af5662c33b8651a14f683c6eb03b1f6; prior gap 7418 commits; revalidate all prior Gecko source references and build on the new base before integration. Main source consolidation is authorized, not release approval.

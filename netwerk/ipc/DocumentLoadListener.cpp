@@ -658,6 +658,8 @@ void DocumentLoadListener::ActivateFromPrefetch(
 
   nsCOMPtr<nsILoadInfo> loadInfo = mChannel->LoadInfo();
   loadInfo->SetActivatedFromNavigationalPrefetch(true);
+  loadInfo->SetNavigationalPrefetchHadNetworkTransfer(
+      aRec->FinalResponseHadNetworkTransfer());
 
   // Serve the record's own response rather than whatever entry a cache lookup
   // of the navigation URL would find.
@@ -699,6 +701,10 @@ void DocumentLoadListener::AsyncOpenAfterPrefetchWait(
              self.get(), rec));
         if (rec) {
           self->ActivateFromPrefetch(rec);
+          if (RefPtr<nsHttpChannel> httpChannel =
+                  do_QueryObject(self->mChannel)) {
+            httpChannel->SetCacheReadStart(TimeStamp::Now());
+          }
         }
         nsresult rv = self->mChannel->AsyncOpen(listener);
         if (NS_FAILED(rv)) {
@@ -1480,10 +1486,6 @@ auto DocumentLoadListener::OpenInParent(nsDocShellLoadState* aLoadState,
               browsingContext->GetContentParent(), &rv);
 }
 
-base::ProcessId DocumentLoadListener::OtherPid() const {
-  return mContentParent ? mContentParent->OtherPid() : base::ProcessId{0};
-}
-
 void DocumentLoadListener::FireStateChange(uint32_t aStateFlags,
                                            nsresult aStatus) {
   nsCOMPtr<nsIChannel> request = GetChannel();
@@ -1947,6 +1949,8 @@ void DocumentLoadListener::SerializeRedirectData(
 
   if (StaticPrefs::dom_location_ancestorOrigins_enabled()) {
     MOZ_ASSERT(XRE_IsParentProcess());
+    Span<const nsCOMPtr<nsIPrincipal>> ancestorPrincipals;
+    auto& ancestorOrigins = aArgs.loadInfo().ancestorOrigins();
     if (RefPtr bc = redirectLoadInfo->GetFrameBrowsingContext()) {
       nsCOMPtr<nsIPrincipal> resultPrincipal;
       // If this fails, we get an empty location.ancestorOrigins list
@@ -1959,26 +1963,22 @@ void DocumentLoadListener::SerializeRedirectData(
         bc->Canonical()->CreateRedactedAncestorOriginsList(resultPrincipal,
                                                            referrerPolicy);
       }
+      ancestorPrincipals =
+          bc->Canonical()->GetPossiblyRedactedAncestorOriginsList();
+    } else if (!mIsDocumentLoad && mParentWindowContext) {
+      // <object> and <embed> have no referrerpolicy, so nothing is masked.
+      nsIPrincipal* parentPrincipal = mParentWindowContext->DocumentPrincipal();
+      ancestorOrigins.AppendElement(
+          parentPrincipal->GetIsNullPrincipal() ? nullptr : parentPrincipal);
+      ancestorPrincipals = mParentWindowContext->BrowsingContext()
+                               ->GetPossiblyRedactedAncestorOriginsList();
+    }
 
-      // convert principals to IPC data
-      constexpr auto prepareInfo =
-          [](nsIPrincipal* aPrincipal) -> Maybe<ipc::PrincipalInfo> {
-        if (aPrincipal == nullptr) {
-          return Nothing();
-        }
-        ipc::PrincipalInfo data;
-        return NS_SUCCEEDED(PrincipalToPrincipalInfo(aPrincipal, &data))
-                   ? Some(std::move(data))
-                   : Nothing();
-      };
+    // The ancestorOrigins list the document should ultimately have, that we
+    // send down with load args.
 
-      // The ancestorOrigins list the document should ultimately have, that we
-      // send down with load args.
-      auto& ancestorOrigins = aArgs.loadInfo().ancestorOrigins();
-      for (const auto& ancestorPrincipal :
-           bc->Canonical()->GetPossiblyRedactedAncestorOriginsList()) {
-        ancestorOrigins.AppendElement(prepareInfo(ancestorPrincipal));
-      }
+    for (const auto& ancestorPrincipal : ancestorPrincipals) {
+      ancestorOrigins.AppendElement(ancestorPrincipal);
     }
   }
 
@@ -2394,13 +2394,22 @@ bool DocumentLoadListener::MaybeTriggerProcessSwitch(
 
                   MOZ_LOG(gProcessIsolationLog, LogLevel::Verbose,
                           ("Process Switch: Redirected load to new tab"));
+                  if (switchedContainer) {
+                    if (self->mLoadingSessionHistoryInfo) {
+                      self->mLoadingSessionHistoryInfo =
+                          aBrowsingContext->Canonical()
+                              ->RetargetLoadingSessionHistoryEntry(
+                                  startedIn, *self->mLoadingSessionHistoryInfo,
+                                  self->mChannel);
+                    }
+                    BounceTrackingState::OnLoadRetargeted(
+                        startedIn, aBrowsingContext->Canonical(),
+                        self->mLoadIdentifier);
+                    NotifyLoadRetargeted(startedIn);
+                  }
                   self->TriggerProcessSwitch(
                       MOZ_KnownLive(aBrowsingContext->Canonical()), options,
                       /* aIsNewTab */ true);
-
-                  if (switchedContainer) {
-                    NotifyLoadRetargeted(startedIn);
-                  }
                 },
             [self = RefPtr{this}](const CopyableErrorResult&) {
               MOZ_LOG(gProcessIsolationLog, LogLevel::Error,
@@ -2708,11 +2717,8 @@ void DocumentLoadListener::TriggerRedirectToRealChannel(
 
   nsTArray<ParentEndpoint> parentEndpoints(aStreamFilterRequests.Length());
   if (!aStreamFilterRequests.IsEmpty()) {
-    base::ProcessId pid =
-        contentParent ? contentParent->OtherPid() : base::ProcessId{0};
-
     for (StreamFilterRequest& request : aStreamFilterRequests) {
-      if (!pid) {
+      if (!contentParent) {
         request.mPromise->Reject(false, __func__);
         request.mPromise = nullptr;
         continue;

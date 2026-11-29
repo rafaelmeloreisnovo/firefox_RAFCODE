@@ -27,9 +27,7 @@ const {
 const l10n = new LocalizationHelper(
   "devtools/client/locales/components.properties"
 );
-const webl10n = new LocalizationHelper(
-  "devtools/shared/locales/webconsole.properties"
-);
+const webl10n = require("resource://devtools/shared/webconsole/l10n.js");
 
 function savedFrameToDebuggerLocation(frame) {
   const { source: url, line, column, sourceId } = frame;
@@ -61,7 +59,14 @@ function savedFrameToDebuggerLocation(frame) {
  * @returns {string}
  */
 function getTooltipMessage(messageSource, url) {
-  if (messageSource && messageSource === MESSAGE_SOURCE.CSS) {
+  if (
+    !Services.prefs.getBoolPref(
+      "devtools.debugger.features.stylesheets-in-debugger",
+      false
+    ) &&
+    messageSource &&
+    messageSource === MESSAGE_SOURCE.CSS
+  ) {
     return l10n.getFormatStr("frame.viewsourceinstyleeditor", url);
   }
   return l10n.getFormatStr("frame.viewsourceindebugger", url);
@@ -390,7 +395,8 @@ class Frame extends Component {
             key: "function-display-name",
             className: "frame-link-function-display-name",
           },
-          functionDisplayName || webl10n.getStr("stacktrace.anonymousFunction")
+          functionDisplayName ||
+            webl10n.getStr("webconsole-stacktrace-anonymous-function")
         ),
         " ",
       ];

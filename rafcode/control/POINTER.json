@@ -6,8 +6,9 @@
   "work": "rafcode/control/WORK_INDEX.json",
   "manifest": "rafcode/control/MANIFEST.sha256",
   "receipt": "rafcode/control/RECEIPT_G2_CANDIDATE.json",
-  "predecessor_commit": "fc7acecd0fdcf2c75eaf70b2abecb80266a7f8ad",
+  "predecessor_commit": "c3f752872ec3076d5a58e83d7ee45aab8dc3b995",
   "resolve": "Read at one trusted pinned Git commit. Verify manifest before mutation. Never resolve each file at a different moving HEAD.",
-  "scope": "review branch; no main promotion",
-  "claim_allowed": false
+  "scope": "main source consolidation; experimental modules not wired; no release claim",
+  "claim_allowed": false,
+  "sync_receipt": "rafcode/control/RECEIPT_UPSTREAM_SYNC.json"
 }

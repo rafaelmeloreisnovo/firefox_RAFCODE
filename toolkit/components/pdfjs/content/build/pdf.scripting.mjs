@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.48
- * pdfjsBuild = d44cfef28
+ * pdfjsVersion = 7.0.261
+ * pdfjsBuild = 9548d30dd
  */
 /******/ (() => { // webpackBootstrap
 /******/ 	"use strict";
@@ -2747,7 +2747,9 @@ class EventDispatcher {
     const source = this.#objects[id];
     const event = globalThis.event = createEvent(baseEvent);
     let savedChange;
-    this.#userActivation();
+    if (!baseEvent.scripted) {
+      this.#userActivation();
+    }
     FieldInternals.prepareEvent(source, id, event);
     switch (name) {
       case "Keystroke":

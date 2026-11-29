@@ -325,11 +325,9 @@ void MacroAssembler::addPtr(Imm32 imm, Register dest) {
 }
 
 void MacroAssembler::addPtr(ImmWord imm, Register dest) {
-  UseScratchRegisterScope temps(this);
-  Register scratch = temps.Acquire();
-  movePtr(imm, scratch);
-  addPtr(scratch, dest);
+  ma_add64(dest, dest, Imm64(imm.value));
 }
+
 void MacroAssembler::addPtr(Imm32 imm, const Address& dest) {
   UseScratchRegisterScope temps(this);
   Register scratch = temps.Acquire();
@@ -396,6 +394,16 @@ void MacroAssembler::andPtr(Imm32 imm, const Address& dest) {
   loadPtr(dest, scratch2);
   ma_and(scratch2, scratch2, imm);
   storePtr(scratch2, dest);
+}
+
+void MacroAssembler::andNot32(Register lhs, Register rhs, Register dest) {
+  MOZ_ASSERT(HasZbbExtension());
+  andn(dest, lhs, rhs);
+}
+
+void MacroAssembler::andNot64(Register64 lhs, Register64 rhs, Register64 dest) {
+  MOZ_ASSERT(HasZbbExtension());
+  andn(dest.reg, lhs.reg, rhs.reg);
 }
 
 void MacroAssembler::branch8(Condition cond, const Address& lhs, Imm32 rhs,
@@ -1795,11 +1803,7 @@ void MacroAssembler::mul64(const Register64& src, const Register64& dest,
 }
 
 void MacroAssembler::mulBy3(Register src, Register dest) {
-  UseScratchRegisterScope temps(this);
-  Register scratch = temps.Acquire();
-  MOZ_ASSERT(src != scratch);
-  add(scratch, src, src);
-  add(dest, scratch, src);
+  ma_mul64(dest, src, Imm64(3));
 }
 void MacroAssembler::mulDouble(FloatRegister src, FloatRegister dest) {
   fmul_d(dest, dest, src);
@@ -2221,6 +2225,10 @@ void MacroAssembler::test32MovePtr(Condition cond, Register operand, Imm32 mask,
   bind(&skip);
 }
 void MacroAssembler::xor32(Register src, Register dest) {
+  if (src == dest) {
+    ma_mv(dest, zero);
+    return;
+  }
   xor_(dest, dest, src);
 }
 
@@ -2247,6 +2255,10 @@ void MacroAssembler::xor32(const Address& src, Register dest) {
   xor32(scratch2, dest);
 }
 void MacroAssembler::xor64(Register64 src, Register64 dest) {
+  if (src == dest) {
+    ma_mv(dest.reg, zero);
+    return;
+  }
   xor_(dest.reg, dest.reg, src.reg);
 }
 
@@ -2254,6 +2266,10 @@ void MacroAssembler::xor64(Imm64 imm, Register64 dest) {
   ma_xor(dest.reg, dest.reg, imm);
 }
 void MacroAssembler::xorPtr(Register src, Register dest) {
+  if (src == dest) {
+    ma_mv(dest, zero);
+    return;
+  }
   xor_(dest, dest, src);
 }
 
