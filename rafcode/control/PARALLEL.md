@@ -1,0 +1,5 @@
+# Parallel work contract
+Read-only work may run concurrently. Writers use isolated branches from an exact base; work packets declare disjoint write sets, owner and dependencies. Overlap requires serial integration by the owning producer. Never assume a lock from a document: use actual provider compare-and-swap or an authorized lease, and read back head. No force-push.
+Parallel lanes: P0 instruction integrity and provenance; P1 standalone policy tests; P2 Gecko hook discovery (read-only until G2); P3 device baseline; P4 license review; P5 independent falsification.
+Dependencies: P0 precedes writes; P1/P2/P3/P4 can be investigated independently after P0; P5 validates each exact revision; integration is serialized after all relevant gates. Logical lanes are not physical cores or background agents.
+Receipt fields: packet_id, base, head, owner, paths, input_sha256, output_sha256, command, exit, environment, gap, next, rollback. Missing execution is NOT_RUN. No claim promotion from a green aggregate.

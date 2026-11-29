@@ -1,0 +1,16 @@
+{
+  "schema": "RAFCODE_BROWSER_STATE_V1",
+  "base_commit": "116e46995a1ef229980ebeb506a50d184f419b63",
+  "state": "CANDIDATE_SOURCE",
+  "claim_allowed": false,
+  "coverage": "CONTROL_AND_ISOLATED_POLICY_ONLY",
+  "integration": "NOT_RUN",
+  "android_armv7": "NOT_RUN",
+  "android_arm64": "NOT_RUN",
+  "performance": "NOT_MEASURED",
+  "license_new_files": "TOKEN_VAZIO",
+  "provider_merge_gate": "BLOCKED_UNPROTECTED_MAIN",
+  "entry": "rafcode/control/START_HERE.md",
+  "next": "Run isolated policy and manifest verification; resolve rights; locate Gecko enforcement hook with subsystem owner; differential tests before integration.",
+  "rollback": "Keep review branch unmerged; corrective successor commit; do not delete history."
+}

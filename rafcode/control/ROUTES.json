@@ -1,0 +1,79 @@
+{
+  "schema": "RAFCODE_ROUTE_GRAPH_V1",
+  "coverage": "SCOPED_NOT_FULL_TREE",
+  "routes": [
+    {
+      "id": "boot",
+      "owner": "control",
+      "paths": [
+        "AGENTS.md",
+        "rafcode/control/AGENTS.md",
+        "rafcode/control/START_HERE.md",
+        "rafcode/control/CURRENT_STATE.json",
+        "rafcode/control/ROADMAP.md",
+        "rafcode/control/PARALLEL.md",
+        "rafcode/control/ROUTES.json",
+        "rafcode/control/verify.py"
+      ],
+      "depends": []
+    },
+    {
+      "id": "shield",
+      "owner": "authorial",
+      "paths": [
+        "authorial/rafshield_l0/AGENTS.md",
+        "authorial/rafshield_l0/README.md",
+        "authorial/rafshield_l0/policy.h",
+        "authorial/rafshield_l0/policy.c",
+        "authorial/rafshield_l0/test.c",
+        "authorial/rafshield_l0/verify.sh"
+      ],
+      "depends": [
+        "boot"
+      ]
+    },
+    {
+      "id": "bytes",
+      "owner": "existing-producer",
+      "paths": [
+        "authorial/raf_l0/README.md"
+      ],
+      "depends": [
+        "boot"
+      ]
+    },
+    {
+      "id": "http",
+      "owner": "existing-producer",
+      "paths": [
+        "rafcode/l0_http/README.md"
+      ],
+      "depends": [
+        "boot"
+      ]
+    },
+    {
+      "id": "gecko",
+      "owner": "Mozilla-subsystem",
+      "paths": [
+        "AGENTS.md"
+      ],
+      "depends": [
+        "shield",
+        "http"
+      ],
+      "status": "HOOK_NOT_IDENTIFIED"
+    },
+    {
+      "id": "device",
+      "owner": "Android-operator",
+      "paths": [
+        "rafcode/control/ROADMAP.md"
+      ],
+      "depends": [
+        "gecko"
+      ],
+      "status": "NOT_RUN"
+    }
+  ]
+}

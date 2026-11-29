@@ -69,3 +69,6 @@ You can find the review identifier by inspecting the commit log with:
 - Never put `DONTBUILD` (or `CLOSED TREE`) in the `-m` message of `mach try fuzzy` / `mach try compare` when you want builds to actually run. The Gecko decision task scans the message and on `DONTBUILD` strips every task from the graph: the decision task itself succeeds (Treeherder shows green) but no builds are scheduled.
 - When doing Android and Desktop front-end-only changes, use the special `./mach build faster` to skip all C++/Rust compilation.
 - Conversely, for C/C++/Obj-C/Rust only changes you can use the special `./mach build binaries` to skip all front-end-related tasks.
+
+## RAFCODE fork-local entry
+For RAFCODE work, read `rafcode/control/START_HERE.md` and follow its verified routes. This additive entry does not override Mozilla instructions or subsystem ownership. Do not publish private corpus material or promote untested code.
